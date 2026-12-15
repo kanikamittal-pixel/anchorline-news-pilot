@@ -1,0 +1,59 @@
+"""Alpaca PAPER client: account, configurations, orders (idempotent by client_order_id), prices."""
+from __future__ import annotations
+import httpx
+from anchorline.config import Settings, DATA_URL, assert_paper_only
+
+
+class Alpaca:
+    def __init__(self, s: Settings, client: httpx.Client | None = None):
+        assert_paper_only(s.alpaca_base_url, s.alpaca_key_id)
+        self.base = s.alpaca_base_url.rstrip("/")
+        self.http = client or httpx.Client(timeout=20, headers={
+            "APCA-API-KEY-ID": s.alpaca_key_id, "APCA-API-SECRET-KEY": s.alpaca_secret})
+
+    def _r(self, method: str, url: str, **kw):
+        r = self.http.request(method, url, **kw)
+        if r.status_code >= 400 and not (r.status_code == 422 and "client_order_id" in r.text):
+            r.raise_for_status()
+        return r
+
+    def account(self) -> dict:
+        return self._r("GET", f"{self.base}/v2/account").json()
+
+    def lock_down_account(self) -> dict:
+        """Startup: long-only, no margin."""
+        r = self._r("PATCH", f"{self.base}/v2/account/configurations",
+                    json={"max_margin_multiplier": "1", "shorting_enabled": False})
+        cfg = r.json()
+        if cfg.get("shorting_enabled") or str(cfg.get("max_margin_multiplier")) != "1":
+            raise RuntimeError(f"account configuration not locked down: {cfg}")
+        return cfg
+
+    def positions(self) -> list[dict]:
+        return self._r("GET", f"{self.base}/v2/positions").json()
+
+    def calendar(self, start: str, end: str) -> list[str]:
+        r = self._r("GET", f"{self.base}/v2/calendar", params={"start": start, "end": end})
+        return [d["date"] for d in r.json()]
+
+    def clock(self) -> dict:
+        return self._r("GET", f"{self.base}/v2/clock").json()
+
+    def last_price(self, symbol: str) -> float:
+        r = self._r("GET", f"{DATA_URL}/v2/stocks/{symbol}/trades/latest", params={"feed": "iex"})
+        return float(r.json()["trade"]["p"])
+
+    def order_by_client_id(self, coid: str) -> dict | None:
+        r = self.http.get(f"{self.base}/v2/orders:by_client_order_id", params={"client_order_id": coid})
+        return r.json() if r.status_code == 200 else None
+
+    def submit(self, *, symbol: str, qty: int, side: str, trade_id: str, tif: str = "day") -> dict:
+        """Idempotent: a repeat with the same trade_id returns the existing order."""
+        if side not in ("buy", "sell"):
+            raise ValueError(side)
+        existing = self.order_by_client_id(trade_id)
+        if existing:
+            return existing
+        body = {"symbol": symbol, "qty": str(qty), "side": side, "type": "market",
+                "time_in_force": tif, "client_order_id": trade_id}
+        return self._r("POST", f"{self.base}/v2/orders", json=body).json()
