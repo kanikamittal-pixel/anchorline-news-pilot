@@ -21,6 +21,8 @@ Reply with ONE JSON object and nothing else:
 - event_type examples: earnings_beat, guidance_raise, m&a_target, fda_approval, contract_win,
   buyback, upgrade, routine_filing, other."""
 
+# 8-K items that can plausibly move a stock: material agreements, M&A, results, Reg FD / other events.
+INFORMATIVE_8K_ITEMS = {"1.01", "1.02", "2.01", "2.02", "7.01", "8.01"}
 LOW_SIGNAL_ITEMS = re.compile(r"^(?:Item\s+9\.01[^.]*)$", re.I)
 
 
@@ -51,8 +53,8 @@ def prefilter(item: NewsItem) -> str | None:
     if item.market_wide or not item.tickers:
         return "no_ticker"
     items = re.findall(r"Item\s+(\d\.\d\d)", item.summary)
-    if item.source == "edgar" and items and set(items) <= {"9.01"}:
-        return "exhibits_only"
+    if item.source == "edgar" and items and not set(items) & INFORMATIVE_8K_ITEMS:
+        return "routine_items"          # e.g. only 9.01 exhibits, 5.07 votes, 5.02 officer changes
     return None
 
 

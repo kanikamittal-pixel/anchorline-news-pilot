@@ -14,3 +14,18 @@ def trust_value(alpha: float, beta: float) -> float:
 
 def prior_trust(source: str) -> float:
     return trust_value(*PRIORS.get(source, DEFAULT_PRIOR))
+
+
+def current_trust(store, source: str) -> float:
+    row = store.latest_trust(source)
+    return trust_value(row[0], row[1]) if row else prior_trust(source)
+
+
+def update_trust(store, source: str, beat_spy: bool, trade_id: str) -> float:
+    """Beta update: win (trade beat SPY over the same holding period) -> alpha+1, else beta+1. Versioned rows."""
+    row = store.latest_trust(source)
+    a, b, v = row if row else (*PRIORS.get(source, DEFAULT_PRIOR), 0)
+    a, b = (a + 1, b) if beat_spy else (a, b + 1)
+    t = trust_value(a, b)
+    store.add_trust(source, a, b, t, v + 1, trade_id)
+    return t

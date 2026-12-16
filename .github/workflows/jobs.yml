@@ -1,0 +1,46 @@
+name: anchorline-jobs
+on:
+  schedule:
+    - cron: "0 13 * * 1-5"    # 18:30 IST  pre-open
+    - cron: "30 17 * * 1-5"   # 23:00 IST  mid-session
+    - cron: "15 20 * * 1-5"   # 01:45 IST  pre-close
+  workflow_dispatch:
+    inputs:
+      job: {description: "preopen | midsession | preclose | dryrun", required: true, default: dryrun}
+      force: {description: "re-run even if today's run succeeded", required: false, default: "false"}
+concurrency: {group: anchorline-trading, cancel-in-progress: false}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e .
+      - name: Pick job
+        id: pick
+        run: |
+          case "${{ github.event.schedule }}" in
+            "0 13 * * 1-5")   J=preopen ;;
+            "30 17 * * 1-5")  J=midsession ;;
+            "15 20 * * 1-5")  J=preclose ;;
+            *) J="${{ github.event.inputs.job }}" ;;
+          esac
+          F=""; [ "${{ github.event.inputs.force }}" = "true" ] && F="--force"
+          echo "job=$J" >> "$GITHUB_OUTPUT"; echo "force=$F" >> "$GITHUB_OUTPUT"
+      - name: Run job
+        run: python -m anchorline.jobs.runner ${{ steps.pick.outputs.job }} ${{ steps.pick.outputs.force }}
+        env:
+          ALPACA_BASE_URL: https://paper-api.alpaca.markets
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          LLM_PROVIDER: openrouter
+          LLM_MODEL: google/gemini-4-hydrogen
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}

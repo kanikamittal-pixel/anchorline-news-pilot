@@ -68,7 +68,7 @@ def test_prefilter():
     assert scorer.prefilter(item(tickers=[])) == "no_ticker"
     assert scorer.prefilter(item(market_wide=True)) == "no_ticker"
     assert scorer.prefilter(item(dup_of="x")) == "duplicate"
-    assert scorer.prefilter(item(summary="Item 9.01: Exhibits")) == "exhibits_only"
+    assert scorer.prefilter(item(summary="Item 9.01: Exhibits")) == "routine_items"
     assert scorer.prefilter(item()) is None
 
 
@@ -141,3 +141,14 @@ def test_openrouter_client_logs_real_cost_and_tokens():
     assert log[0].usd == 0.0003 and log[0].priced and log[0].output_tokens == 20
     with pytest.raises(ValueError):
         OpenRouterLLM("m", "", log.append)
+
+
+def test_openrouter_byok_cost_uses_upstream():
+    import httpx
+    from anchorline.llm.openrouter import OpenRouterLLM
+    seen = []
+    body = {"choices": [{"message": {"content": "hi"}}], "usage": {"prompt_tokens": 5, "completion_tokens": 5, "cost": 0, "is_byok": True,
+            "cost_details": {"upstream_inference_cost": 0.000339}}}
+    llm = OpenRouterLLM("m", "k", seen.append, httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=body))))
+    llm.complete(purpose="t", system="s", user="u")
+    assert seen[0].usd == 0.000339 and seen[0].priced

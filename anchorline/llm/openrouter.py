@@ -25,6 +25,8 @@ class OpenRouterLLM:
         j = r.json()
         u = j.get("usage") or {}
         cost = u.get("cost")
+        if u.get("is_byok") and not cost:      # BYOK keys report cost 0; the real spend is the upstream cost
+            cost = (u.get("cost_details") or {}).get("upstream_inference_cost", cost)
         self.on_usage(Usage(purpose, self.model, int(u.get("prompt_tokens", 0)), int(u.get("completion_tokens", 0)),
                             float(cost or 0), cost is not None, datetime.now(timezone.utc)))
         return (j["choices"][0]["message"].get("content") or "")
