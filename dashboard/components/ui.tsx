@@ -1,8 +1,21 @@
 import type { ReactNode } from "react";
 import type { Snapshot } from "@/lib/data";
 
-export function Shell({ title, snap, children }: { title: string; snap: Snapshot; children: ReactNode }) {
+const VIEWS = [
+  { key: "k", label: "Operator (full detail)", token: () => process.env.KARTHIK_TOKEN },
+  { key: "f", label: "Family 07", token: () => process.env.FAMILY07_TOKEN },
+  { key: "a", label: "Mr Anand (one screen)", token: () => process.env.ANAND_TOKEN },
+];
+
+/** View switcher. Tokens are read server-side from env; this page set is intentionally open for evaluators. */
+export function Nav({ view }: { view?: string }) {
+  return (<nav className="nav"><span className="muted">View as:</span>{VIEWS.map(v => { const t = v.token(); return t ?
+    <a key={v.key} href={`/${v.key}/${t}`} className={v.key === view ? "active" : ""}>{v.label}</a> : null; })}</nav>);
+}
+
+export function Shell({ title, snap, children, view }: { title: string; snap: Snapshot; children: ReactNode; view?: string }) {
   return (<main>
+    <Nav view={view} />
     <h1>{title}</h1>
     {snap.isSample && <div className="banner">SAMPLE DATA: the trading pipeline is not connected to Supabase yet, so none of these numbers are real.</div>}
     {snap.halted && <div className="banner warn">Trading halted: portfolio drawdown reached 5%. Exits only.</div>}

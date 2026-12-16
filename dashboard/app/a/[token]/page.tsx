@@ -7,7 +7,7 @@ export default async function Anand({ params }: { params: Promise<{ token: strin
   const { token } = await params;
   if (!tokenOk("anand", token)) notFound();
   const s = await load(), p = perf(s);
-  return (<Shell title="Portfolio summary" snap={s}>
+  return (<Shell title="Portfolio summary" snap={s} view="a">
     <div className="grid">
       <Card label="NAV" value={money(p.nav)} />
       <Card label="Return vs SPY" value={pct(p.ret)} sub={`SPY ${pct(p.spy)}`} />

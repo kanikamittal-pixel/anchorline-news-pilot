@@ -10,7 +10,7 @@ export default async function Family({ params }: { params: Promise<{ token: stri
   const s = await load(), p = perf(s), share = fam.ownership_pct / 100;
   // Only this family's own figures leave this function: no other family, no firm-wide trade detail.
   const mine = s.trades.filter((t) => t.status === "closed" && t.pnl != null && t.entry_price && t.qty);
-  return (<Shell title={fam.name} snap={s}>
+  return (<Shell title={fam.name} snap={s} view="f">
     <div className="grid">
       <Card label="Your share of NAV" value={money(p.nav * share)} sub={`${fam.ownership_pct}% of the portfolio`} />
       <Card label="Your P&L" value={money((p.nav - s.startNav) * share)} sub={`${pct(p.ret)} vs SPY ${pct(p.spy)}`} />
