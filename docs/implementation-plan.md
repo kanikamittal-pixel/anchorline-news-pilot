@@ -18,3 +18,11 @@ Order follows the brief. Status is factual as of the last commit.
 | 12 | README, secret rotation checklist | NOT STARTED | |
 
 Each item merges only with its tests green. Anything touching prompts, models or rules reruns the LLM-side tests.
+
+## Status update 2026-12-16 (evening)
+Built and tested: jobs (preopen, midsession, preclose, dryrun), entries/exits/reconcile (post-fill 10% trim, -4% stop,
+day-3 exit, 18 Dec flatten, sell id `trade_id-x`), inbox processing + rules-diff apply + confirmation reply, daily report,
+Beta trust learning, drawdown halt + alert, per-run LLM cap (40 items, round-robin across sources), Actions workflows + secrets.
+Found and fixed while testing: EDGAR boilerplate starved wire/Alpaca news of the LLM budget; OpenRouter BYOK reported cost 0
+(real cost is `cost_details.upstream_inference_cost`).
+First live run: midsession 2026-12-16 bought GYRE and LIDR (paper), ~6.5% each.
