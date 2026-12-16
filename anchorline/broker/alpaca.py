@@ -25,8 +25,9 @@ class Alpaca:
         r = self._r("PATCH", f"{self.base}/v2/account/configurations",
                     json={"max_margin_multiplier": "1", "shorting_enabled": False})
         cfg = r.json()
-        if cfg.get("shorting_enabled") or str(cfg.get("max_margin_multiplier")) != "1":
-            raise RuntimeError(f"account configuration not locked down: {cfg}")
+        acc = self.account()   # the config response omits shorting; verify on the account itself
+        if acc.get("shorting_enabled") is not False or str(acc.get("multiplier")) != "1":
+            raise RuntimeError(f"account not locked down: multiplier={acc.get('multiplier')} shorting={acc.get('shorting_enabled')}")
         return cfg
 
     def positions(self) -> list[dict]:
