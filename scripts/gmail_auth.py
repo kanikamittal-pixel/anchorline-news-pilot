@@ -28,7 +28,7 @@ redirect = f"http://127.0.0.1:{srv.server_port}"
 url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
     "client_id": cid, "redirect_uri": redirect, "response_type": "code", "scope": SCOPE, "state": state,
     "code_challenge": challenge, "code_challenge_method": "S256", "access_type": "offline", "prompt": "consent"})
-print("Opening browser. If it does not open, visit:\n" + url); webbrowser.open(url)
+print("Opening browser. If it does not open, visit:\n" + url); pass  # URL is opened by the operator in the right browser profile
 srv.serve_forever()
 assert got.get("state") == state and "code" in got, f"authorisation failed: {got}"
 r = httpx.post("https://oauth2.googleapis.com/token", data={"client_id": cid, "client_secret": secret, "code": got["code"],
