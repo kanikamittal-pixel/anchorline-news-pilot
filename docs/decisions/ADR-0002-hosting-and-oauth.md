@@ -1,0 +1,2 @@
+# ADR-0002: Mailbox via Gmail OAuth in Testing mode, separate repo
+Status: accepted. Gmail API over app password (no password stored). OAuth app left in Testing mode: refresh token lasts ~7 days, enough for the 14-18 Dec window; publishing needs homepage and privacy-policy URLs. Project moved from a branch in `sdlc-agent` to its own private repo; the SDLC Agent's stage/gate model is used as the process.
