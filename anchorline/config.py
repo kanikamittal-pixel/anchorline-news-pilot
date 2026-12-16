@@ -12,9 +12,15 @@ class LiveTradingRefused(RuntimeError):
     pass
 
 
+def normalize_base_url(base_url: str) -> str:
+    """Accept 'https://paper-api.alpaca.markets' or '.../v2'; the client appends /v2 itself."""
+    url = (base_url or "").strip().rstrip("/")
+    return url[:-3] if url.endswith("/v2") else url
+
+
 def assert_paper_only(base_url: str, key_id: str) -> None:
     """Refuse to start unless the endpoint is exactly the paper host and the key is a paper key."""
-    url = (base_url or "").strip().rstrip("/")
+    url = normalize_base_url(base_url)
     if url != PAPER_URL:
         raise LiveTradingRefused(f"ALPACA_BASE_URL must be {PAPER_URL}, got {base_url!r}")
     if not key_id:

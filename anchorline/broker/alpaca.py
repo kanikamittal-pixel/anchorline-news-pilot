@@ -1,13 +1,13 @@
 """Alpaca PAPER client: account, configurations, orders (idempotent by client_order_id), prices."""
 from __future__ import annotations
 import httpx
-from anchorline.config import Settings, DATA_URL, assert_paper_only
+from anchorline.config import Settings, DATA_URL, assert_paper_only, normalize_base_url
 
 
 class Alpaca:
     def __init__(self, s: Settings, client: httpx.Client | None = None):
         assert_paper_only(s.alpaca_base_url, s.alpaca_key_id)
-        self.base = s.alpaca_base_url.rstrip("/")
+        self.base = normalize_base_url(s.alpaca_base_url)
         self.http = client or httpx.Client(timeout=20, headers={
             "APCA-API-KEY-ID": s.alpaca_key_id, "APCA-API-SECRET-KEY": s.alpaca_secret})
 

@@ -92,3 +92,13 @@ def test_refuses_live(url, key):
 
 def test_accepts_paper():
     assert_paper_only("https://paper-api.alpaca.markets/", "PKabc")
+
+
+def test_accepts_v2_suffix_and_client_does_not_double_it():
+    from anchorline.config import Settings
+    from anchorline.broker.alpaca import Alpaca
+    assert_paper_only("https://paper-api.alpaca.markets/v2", "PKabc")
+    a = Alpaca(Settings("https://paper-api.alpaca.markets/v2", "PKabc", "s", False, "", ""))
+    assert a.base == "https://paper-api.alpaca.markets"
+    with pytest.raises(LiveTradingRefused):
+        assert_paper_only("https://api.alpaca.markets/v2", "PKabc")
