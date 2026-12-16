@@ -127,3 +127,17 @@ def test_email_parser_returns_proposal_only_and_survives_garbage():
 def test_trust_priors_ordered_and_clamped():
     assert prior_trust("edgar") > prior_trust("prnewswire") > prior_trust("alpaca")
     assert trust_value(0, 100) == 0.2 and trust_value(100, 0) == 1.0
+
+
+def test_openrouter_client_logs_real_cost_and_tokens():
+    from anchorline.llm.openrouter import OpenRouterLLM
+    class H:
+        def post(self, url, headers, json):
+            assert json["usage"] == {"include": True} and headers["Authorization"] == "Bearer k"
+            return NS(raise_for_status=lambda: None, json=lambda: {"choices": [{"message": {"content": "ok"}}],
+                      "usage": {"prompt_tokens": 100, "completion_tokens": 20, "cost": 0.0003}})
+    log = []
+    assert OpenRouterLLM("google/x", "k", log.append, http=H()).complete(purpose="p", system="s", user="u") == "ok"
+    assert log[0].usd == 0.0003 and log[0].priced and log[0].output_tokens == 20
+    with pytest.raises(ValueError):
+        OpenRouterLLM("m", "", log.append)
