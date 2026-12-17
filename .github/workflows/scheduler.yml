@@ -1,0 +1,39 @@
+name: anchorline-scheduler
+# Always-on scheduler: one long job that wakes every minute and runs whichever job is due (US/Eastern clock).
+# GitHub's cron trigger is unreliable (it ran hours late or not at all), but manually dispatched runs start within seconds,
+# so each loop starts its successor ~30 minutes before it ends. The cron below is only a watchdog that restarts the chain
+# if it ever breaks; extra runs just queue behind the running one.
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "17,47 * * * *"
+concurrency: {group: anchorline-loop, cancel-in-progress: false}
+permissions: {actions: write, contents: read}
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e .
+      - name: Hand over to the next loop before this one ends
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          (sleep $((300*60)); gh workflow run scheduler.yml -R "${{ github.repository }}" --ref main) &
+      - name: Scheduler loop
+        run: python -m anchorline.jobs.loop --minutes 330
+        env:
+          ALPACA_BASE_URL: https://paper-api.alpaca.markets
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          LLM_PROVIDER: openrouter
+          LLM_MODEL: google/gemini-4-hydrogen
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}

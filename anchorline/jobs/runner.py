@@ -75,21 +75,19 @@ JOBS = {"preopen": preopen, "midsession": midsession, "preclose": preclose, "sto
 NEEDS_OPEN_MARKET = {"midsession", "preclose", "stops"}   # GitHub cron can run hours late; never act on a closed market
 
 
-def main(argv: list[str]) -> int:
-    job = argv[0] if argv else ""
-    if job not in JOBS:
-        print(f"usage: runner.py {{{'|'.join(JOBS)}}} [--force]"); return 2
+def run_job(job: str, force: bool = False) -> dict:
+    """Run one job once and return its result payload (also used by the always-on scheduler loop)."""
     c = ctxmod.build(dry_run=(job == "dryrun"))
     c.alpaca.lock_down_account()                          # long-only, no margin, verified, every run
     if c.today not in c.calendar:
-        print(json.dumps({"job": job, "skipped": "not a trading day", "date": c.today.isoformat()})); return 0
+        return {"job": job, "skipped": "not a trading day", "date": c.today.isoformat()}
     key = c.today.isoformat() if job != "stops" else f"{c.today.isoformat()}T{c.now.hour:02d}"
     if job in NEEDS_OPEN_MARKET and not c.alpaca.clock().get("is_open"):
-        print(json.dumps({"job": job, "skipped": "market closed (late or early trigger)", "run_key": key})); return 0
+        return {"job": job, "skipped": "market closed (late or early trigger)", "run_key": key}
     if job == "preopen" and c.now.astimezone(ET).hour >= 16:
-        print(json.dumps({"job": job, "skipped": "too late for pre-open", "run_key": key})); return 0
-    if job != "dryrun" and "--force" not in argv and c.store.run_done(job, key):
-        print(json.dumps({"job": job, "skipped": "already done", "run_key": key})); return 0
+        return {"job": job, "skipped": "too late for pre-open", "run_key": key}
+    if job != "dryrun" and not force and c.store.run_done(job, key):
+        return {"job": job, "skipped": "already done", "run_key": key}
     start = datetime.now(timezone.utc)
     try:
         out = JOBS[job](c); status, errs = "ok", {}
@@ -97,8 +95,16 @@ def main(argv: list[str]) -> int:
         out, status, errs = {}, "error", {"error": f"{type(ex).__name__}: {ex}", "tb": traceback.format_exc()[-1500:]}
     if job != "dryrun":
         c.store.record_run(job, key, start, datetime.now(timezone.utc), status, errs)
-    print(json.dumps({"job": job, "status": status, "result": out, "errors": errs}, default=str, indent=2))
-    return 0 if status == "ok" else 1
+    return {"job": job, "status": status, "result": out, "errors": errs}
+
+
+def main(argv: list[str]) -> int:
+    job = argv[0] if argv else ""
+    if job not in JOBS:
+        print(f"usage: runner.py {{{'|'.join(JOBS)}}} [--force]"); return 2
+    res = run_job(job, force="--force" in argv)
+    print(json.dumps(res, default=str, indent=2))
+    return 1 if res.get("status") == "error" else 0
 
 
 if __name__ == "__main__":
