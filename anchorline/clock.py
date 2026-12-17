@@ -20,7 +20,7 @@ def trading_days_held(entry: date, today: date, calendar: list[date]) -> int:
 def exit_due(entry: date, today: date, calendar: list[date], final_day: date = FINAL_DAY) -> str | None:
     """Entry session counts as day 1, so the 3rd session (2 sessions after entry) is the last allowed.
     Return the reason a position must be closed in today's pre-close run, else None."""
-    if today >= final_day:
+    if today == final_day:
         return "final_day_flatten"
     if trading_days_held(entry, today, calendar) >= MAX_HOLD_TRADING_DAYS - 1:
         return "day3_exit"

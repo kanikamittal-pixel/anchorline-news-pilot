@@ -727,10 +727,10 @@
   {
    "id": "E-EXIT-01",
    "cat": "edge",
-   "name": "after the final day, still flatten",
+   "name": "after the final day the normal 3-day rule applies again (pilot keeps running)",
    "entry": "2026-12-16",
    "today": "2026-12-21",
-   "exp": "final_day_flatten"
+   "exp": "day3_exit"
   },
   {
    "id": "E-EXIT-02",

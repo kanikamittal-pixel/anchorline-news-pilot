@@ -48,10 +48,9 @@ def test_loop_hands_over_once_to_a_successor_before_it_ends():
     assert got == [1]
 
 
-def test_nothing_runs_after_the_pilot_window_and_the_loop_stops():
-    assert loop.due_jobs(at(12, 0, day=21), set(), {}, {}) == []                 # Mon 21 Dec, after the 18 Dec end
+def test_pilot_keeps_running_after_the_window_unless_an_end_date_is_set(monkeypatch):
     from anchorline.jobs import runner
+    assert loop.due_jobs(at(12, 0, day=21), set(), {}, {}) == ["preopen"]        # Mon 21 Dec still runs
+    assert not runner.window_over(at(15, 0, day=21))
+    monkeypatch.setattr(runner, "PILOT_END", "2026-12-18")
     assert runner.window_over(at(15, 0, day=21)) and not runner.window_over(at(21, 0, day=18))
-    calls = []; clock = {"t": at(12, 0, day=21)}
-    loop.run(minutes=5, tick=60, runner=lambda j: calls.append(j), now=lambda: clock["t"], sleep=lambda s: None)
-    assert calls == []

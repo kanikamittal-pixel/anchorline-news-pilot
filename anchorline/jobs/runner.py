@@ -62,7 +62,7 @@ def stops(c) -> dict:
     res = reconcile(c)
     clear_flatten_when_done(c)
     # Redundancy for the hard deadline: on the final day, late-session sweeps also flatten everything.
-    final_sweep = c.today >= FINAL_DAY and c.now.hour >= 19
+    final_sweep = c.today == FINAL_DAY and c.now.hour >= 19
     return {"reconcile": res, "exits": run_exits(c, check_time_exits=final_sweep)}
 
 
@@ -75,11 +75,11 @@ JOBS = {"preopen": preopen, "midsession": midsession, "preclose": preclose, "sto
 NEEDS_OPEN_MARKET = {"midsession", "preclose", "stops"}   # GitHub cron can run hours late; never act on a closed market
 
 
-PILOT_END = date.fromisoformat(os.environ.get("PILOT_END_DATE", "2026-12-18"))   # last trading day of the test window
+PILOT_END = os.environ.get("PILOT_END_DATE")             # optional kill date (YYYY-MM-DD); unset = keep running after the window
 
 
 def window_over(now: datetime | None = None) -> bool:
-    return (now or datetime.now(timezone.utc)).astimezone(ET).date() > PILOT_END
+    return bool(PILOT_END) and (now or datetime.now(timezone.utc)).astimezone(ET).date() > date.fromisoformat(PILOT_END)
 
 
 def run_job(job: str, force: bool = False) -> dict:

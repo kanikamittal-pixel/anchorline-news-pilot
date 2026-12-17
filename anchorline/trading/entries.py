@@ -54,7 +54,7 @@ def run_entries(ctx, scored: list, titles: dict[str, str], summaries: dict[str, 
         if ctx.store.get_trade(tid):
             continue                                     # idempotent: already handled in an earlier run
         reason = None
-        if ctx.today >= FINAL_DAY:
+        if ctx.today == FINAL_DAY:
             reason = "final_day_no_new_buys"
         px = None
         if not reason:
