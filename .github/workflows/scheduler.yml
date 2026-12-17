@@ -1,7 +1,7 @@
 name: anchorline-scheduler
 # Always-on scheduler: one long job that wakes every minute and runs whichever job is due (US/Eastern clock).
 # GitHub's cron trigger is unreliable (it ran hours late or not at all), but manually dispatched runs start within seconds,
-# so each loop starts its successor ~30 minutes before it ends. The cron below is only a watchdog that restarts the chain
+# so each loop starts its successor (inside the loop) 30 minutes before it ends. The cron below is only a watchdog that restarts the chain
 # if it ever breaks; extra runs just queue behind the running one.
 on:
   workflow_dispatch: {}
@@ -18,13 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
       - run: pip install -e .
-      - name: Hand over to the next loop before this one ends
-        env: {GH_TOKEN: "${{ github.token }}"}
-        run: |
-          (sleep $((300*60)); gh workflow run scheduler.yml -R "${{ github.repository }}" --ref main) &
       - name: Scheduler loop
-        run: python -m anchorline.jobs.loop --minutes 330
+        run: python -m anchorline.jobs.loop --minutes 330 --handover-after 300
         env:
+          GH_TOKEN: ${{ github.token }}
           ALPACA_BASE_URL: https://paper-api.alpaca.markets
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}

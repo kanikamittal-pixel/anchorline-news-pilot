@@ -5,7 +5,7 @@ it ends (see .github/workflows/scheduler.yml). All jobs are idempotent, so overl
 python -m anchorline.jobs.loop --minutes 330
 """
 from __future__ import annotations
-import argparse, json, sys, time
+import argparse, json, os, subprocess, sys, time
 from datetime import datetime, timedelta, timezone
 from anchorline.clock import ET
 
@@ -43,14 +43,27 @@ def due_jobs(now_utc: datetime, done: set[str], last_try: dict[str, datetime], a
     return out
 
 
-def run(minutes: int, tick: float = 60.0, runner=None, now=lambda: datetime.now(timezone.utc), sleep=time.sleep) -> None:
+def start_successor() -> bool:
+    """Queue the next scheduler run (workflow_dispatch starts within seconds; the concurrency group holds it until we exit)."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo:
+        return False
+    r = subprocess.run(["gh", "workflow", "run", "scheduler.yml", "-R", repo, "--ref", "main"], capture_output=True, text=True)
+    return r.returncode == 0
+
+
+def run(minutes: int, tick: float = 60.0, runner=None, now=lambda: datetime.now(timezone.utc), sleep=time.sleep,
+        handover_after: int | None = None, handover=start_successor) -> None:
     from anchorline.jobs import runner as rn
     runner = runner or rn.run_job
-    end = now() + timedelta(minutes=minutes)
+    begin = now(); end = begin + timedelta(minutes=minutes); handed = False
     done: set[str] = set(); last_try: dict[str, datetime] = {}; attempts: dict[str, int] = {}
     print(json.dumps({"loop": "start", "until": end.isoformat()}), flush=True)
     while now() < end:
         t = now(); et = t.astimezone(ET); day = et.date().isoformat()
+        if handover_after is not None and not handed and t - begin >= timedelta(minutes=handover_after):
+            handed = True
+            print(json.dumps({"loop": "handover", "ok": handover()}), flush=True)
         for job in due_jobs(t, done, last_try, attempts):
             key = f"{job}:{day}" if job != "stops" else f"stops:{day}T{et.hour:02d}"
             last_try[key] = t; attempts[key] = attempts.get(key, 0) + 1
@@ -68,5 +81,5 @@ def run(minutes: int, tick: float = 60.0, runner=None, now=lambda: datetime.now(
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--minutes", type=int, default=330)
-    run(ap.parse_args().minutes)
+    ap = argparse.ArgumentParser(); ap.add_argument("--minutes", type=int, default=330); ap.add_argument("--handover-after", type=int, default=300)
+    a = ap.parse_args(); run(a.minutes, handover_after=a.handover_after)

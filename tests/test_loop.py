@@ -39,3 +39,10 @@ def test_run_loop_executes_due_jobs_once_and_survives_job_errors():
     def sleep(s): clock["t"] += timedelta(minutes=1)
     loop.run(minutes=12, tick=60, runner=runner, now=lambda: clock["t"], sleep=sleep)
     assert calls.count("preopen") == 2 and calls.count("midsession") == 0         # failed once, retried after 6 minutes, then done
+
+
+def test_loop_hands_over_once_to_a_successor_before_it_ends():
+    clock = {"t": at(2, 0)}; got = []
+    loop.run(minutes=10, tick=60, runner=lambda j: {"status": "ok"}, now=lambda: clock["t"],
+             sleep=lambda s: clock.__setitem__("t", clock["t"] + timedelta(minutes=1)), handover_after=6, handover=lambda: got.append(1) or True)
+    assert got == [1]
