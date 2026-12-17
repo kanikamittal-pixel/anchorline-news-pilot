@@ -20,6 +20,7 @@ def run_exits(ctx, check_time_exits: bool) -> list[dict]:
         out.append({"ticker": t["ticker"], "reason": reason})
         if ctx.dry_run:
             continue
+        ctx.alpaca.cancel_symbol_orders(t["ticker"])          # free the shares held by the broker-side stop
         ctx.alpaca.submit(symbol=t["ticker"], qty=int(t["qty"]), side="sell", trade_id=t["trade_id"] + "-x")
         ctx.store.update_trade(t["trade_id"], {"status": "closing", "exit_reason": reason})
     return out

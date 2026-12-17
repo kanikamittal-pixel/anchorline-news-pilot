@@ -20,6 +20,13 @@ class RuleParams:
     drawdown_halt_pct: float = 0.05
     conviction_threshold: float = 0.35
     max_hold_days: int = 3
+    min_price: float = 2.0                  # no sub-$2 names
+    min_avg_dollar_volume: float = 5_000_000.0
+    max_move_pct: float = 12.0              # already up more than this since prior close = priced in
+    min_move_pct: float = -3.0              # down more than this despite the news = market disagrees
+    max_open_positions: int = 8
+    max_new_trades_per_day: int = 4
+    daily_loss_halt_pct: float = 0.03       # halt new buys after a 3% fall in one day
 
 
 @dataclass(frozen=True)
@@ -87,3 +94,33 @@ def post_fill_breach(equity: float, position_value: float, rules: RuleParams) ->
 
 def stop_hit(entry_price: float, last_price: float, rules: RuleParams) -> bool:
     return last_price <= entry_price * (1 - rules.stop_loss_pct)
+
+
+def check_market(m: dict, rules: RuleParams) -> str | None:
+    """Pre-trade market checks on data fetched by code (never from the LLM). Returns a block reason or None.
+    m: tradable, exchange, price, prev_close, avg_dollar_volume"""
+    if not m.get("tradable") or m.get("exchange", "").upper() not in OK_EXCHANGES:
+        return "not_tradable_on_major_exchange"
+    if m["price"] < rules.min_price:
+        return "price_below_minimum"
+    if m["avg_dollar_volume"] < rules.min_avg_dollar_volume:
+        return "illiquid"
+    move = (m["price"] / m["prev_close"] - 1) * 100 if m.get("prev_close") else 0.0
+    if move > rules.max_move_pct:
+        return "already_priced_in"
+    if move < rules.min_move_pct:
+        return "market_disagrees"
+    return None
+
+
+def check_portfolio(n_open: int, trades_today: int, day_pnl_pct: float, rules: RuleParams) -> str | None:
+    if day_pnl_pct <= -rules.daily_loss_halt_pct:
+        return "daily_loss_halt"
+    if n_open >= rules.max_open_positions:
+        return "max_open_positions"
+    if trades_today >= rules.max_new_trades_per_day:
+        return "max_new_trades_today"
+    return None
+
+
+OK_EXCHANGES = {"NYSE", "NASDAQ", "ARCA", "AMEX", "BATS", "NYSEARCA"}

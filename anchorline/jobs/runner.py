@@ -20,7 +20,7 @@ from anchorline.trading.reconcile import reconcile
 def _entries(c):
     r = ingest_and_score(c)
     c.rules = ctxmod.rules_from_store(c.store)
-    return r, run_entries(c, r["scored"], r["titles"])
+    return r, run_entries(c, r["scored"], r["titles"], r["summaries"])
 
 
 def preopen(c) -> dict:

@@ -4,7 +4,9 @@ import hashlib
 from datetime import date
 from anchorline.clock import FINAL_DAY
 from anchorline.llm.thesis import write_thesis
-from anchorline.risk.gate import Account, Proposal, check_buy
+from datetime import datetime, timedelta, timezone
+from anchorline.risk.gate import Account, Proposal, check_buy, check_market, check_portfolio
+from anchorline.trading import verify
 
 
 def trade_id_for(item_id: str, ticker: str) -> str:
@@ -18,13 +20,32 @@ def _event_row(se, decision: str, reason: str | None) -> dict:
             "source_trust": se.source_trust, "conviction": se.conviction, "decision": decision, "block_reason": reason}
 
 
-def run_entries(ctx, scored: list, titles: dict[str, str]) -> list[dict]:
+def market_snapshot(alp, ticker: str, price: float) -> dict:
+    """Asset flags + 20-day average dollar volume + prior close, all from the broker's data (never the LLM)."""
+    a = alp.asset(ticker) or {}
+    end = datetime.now(timezone.utc); start = end - timedelta(days=45)
+    bars = alp.daily_bars(ticker, start.strftime("%Y-%m-%dT00:00:00Z"), end.strftime("%Y-%m-%dT00:00:00Z"))
+    last20 = bars[-20:]
+    adv = sum(b["c"] * b["v"] for b in last20) / len(last20) if last20 else 0.0
+    return {"tradable": bool(a.get("tradable")), "exchange": a.get("exchange", ""), "name": a.get("name", ""),
+            "price": price, "prev_close": bars[-1]["c"] if bars else 0.0, "avg_dollar_volume": adv}
+
+
+def run_entries(ctx, scored: list, titles: dict[str, str], summaries: dict[str, str] | None = None, fetch=verify.fetch_article) -> list[dict]:
     """Returns per-event outcomes: {ticker, decision, reason}."""
     out = []
     acct_raw = ctx.alpaca.account()
     equity, cash = float(acct_raw["equity"]), float(acct_raw["cash"])
     positions = {p["symbol"]: float(p["market_value"]) for p in ctx.alpaca.positions()}
     spy = ctx.alpaca.last_price("SPY")
+    summaries = summaries or {}
+    all_t = ctx.store.all_trades()
+    live = [t for t in all_t if t["status"] in ("submitted", "open", "closing")]
+    n_open = len(live)
+    trades_today = sum(1 for t in all_t if t.get("entry_date") == ctx.today.isoformat() and t["status"] != "cancelled")
+    recent = {t["ticker"] for t in all_t if t["status"] != "cancelled" and (t.get("entry_date") or "") >= (ctx.today - timedelta(days=1)).isoformat()}
+    day_start = ctx.store.kv_get(f"day_start:{ctx.today.isoformat()}") or {"equity": equity}
+    day_pnl = equity / float(day_start["equity"]) - 1
     for se in sorted(scored, key=lambda e: -e.conviction):
         s = se.score
         if s.direction != "long":
@@ -37,10 +58,19 @@ def run_entries(ctx, scored: list, titles: dict[str, str]) -> list[dict]:
             reason = "final_day_no_new_buys"
         px = None
         if not reason:
+            reason = check_portfolio(n_open, trades_today, day_pnl, ctx.rules)
+        if not reason and s.ticker in recent:
+            reason = "repeat_story"
+        if not reason:
             try:
                 px = ctx.alpaca.last_price(s.ticker)
+                mkt = market_snapshot(ctx.alpaca, s.ticker, px)
+                reason = check_market(mkt, ctx.rules)
             except Exception:  # noqa: BLE001
                 reason = "no_price"
+        if not reason:
+            reason = verify.verify_event(ticker=s.ticker, company=mkt.get("name", ""), title=titles.get(se.item_id, ""),
+                                         summary=summaries.get(se.item_id, ""), quote=s.quote, url=se.news_url, fetch=fetch)
         if not reason:
             d = check_buy(Proposal(s.ticker, px, se.news_url, se.published_at, se.source, se.conviction),
                           Account(equity, cash), positions, ctx.rules)
@@ -60,9 +90,11 @@ def run_entries(ctx, scored: list, titles: dict[str, str]) -> list[dict]:
             ctx.store.add_event(_event_row(se, "dry_run_would_buy", None))
             out.append({"ticker": s.ticker, "decision": "would_buy", "qty": d.qty, "conviction": se.conviction}); continue
         try:
-            ctx.alpaca.submit(symbol=s.ticker, qty=d.qty, side="buy", trade_id=tid)
+            ctx.alpaca.submit(symbol=s.ticker, qty=d.qty, side="buy", trade_id=tid,
+                              stop_price=round(px * (1 - ctx.rules.stop_loss_pct), 2))     # broker-side stop (OTO leg)
             ctx.store.update_trade(tid, {"status": "submitted"})
             ctx.store.add_event(_event_row(se, "traded", None))
+            n_open += 1; trades_today += 1; recent.add(s.ticker)
             cash -= d.notional; positions[s.ticker] = positions.get(s.ticker, 0.0) + d.notional   # reserve for next gate check
             out.append({"ticker": s.ticker, "decision": "bought", "qty": d.qty, "conviction": se.conviction})
         except Exception as ex:  # noqa: BLE001

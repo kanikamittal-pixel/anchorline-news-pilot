@@ -13,29 +13,48 @@ export function Nav({ view }: { view?: string }) {
     <a key={v.key} href={`/${v.key}/${t}`} className={v.key === view ? "active" : ""}>{v.label}</a> : null; })}</nav>);
 }
 
-export function Shell({ title, snap, children, view }: { title: string; snap: Snapshot; children: ReactNode; view?: string }) {
+import Clock from "./Clock";
+
+export function Shell({ snap, children, view }: { title?: string; snap: Snapshot; children: ReactNode; view?: string }) {
   return (<main>
     <Nav view={view} />
-    <h1>{title}</h1>
-    {snap.isSample && <div className="banner">SAMPLE DATA: the trading pipeline is not connected to Supabase yet, so none of these numbers are real.</div>}
-    {snap.halted && <div className="banner warn">Trading halted: portfolio drawdown reached 5%. Exits only.</div>}
-    {children}
+    <div className="board">
+      {snap.isSample && <div className="banner">SAMPLE DATA: none of these numbers are real.</div>}
+      {snap.halted && <div className="banner warn">Trading halted: portfolio drawdown reached 5%. Exits only.</div>}
+      {children}
+      <div className="foot"><div className="brand"><div className="logo">A</div><span>Anchorline News Pilot (Alpaca paper + Supabase)</span></div><Clock /></div>
+    </div>
   </main>);
 }
-export const Card = ({ label, value, sub }: { label: string; value: string; sub?: string }) =>
-  <div className="card"><div className="label">{label}</div><div className="value">{value}</div>{sub && <div className="sub">{sub}</div>}</div>;
-export const Section = ({ title, children }: { title: string; children: ReactNode }) => <section><h2>{title}</h2>{children}</section>;
+
+export const Tile = ({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) =>
+  <div className={`tile ${className}`}><h3>{title}</h3>{children}</div>;
+
+/** Big number with optional tint (ok = green with check, bad = red with !). */
+export function Stat({ value, unit, label, tone }: { value: string; unit?: string; label: string; tone?: "ok" | "bad" }) {
+  return (<div className={`stat ${tone ?? ""}`}>
+    <div><span className="num">{value}{unit && <small>{unit}</small>}</span> <span className="lab">{label}</span></div>
+    {tone && <div className={`badge ${tone}`}>{tone === "ok" ? "\u2713" : "!"}</div>}
+  </div>);
+}
+
+export const Rows = ({ items }: { items: { l: string; r: ReactNode }[] }) =>
+  <div className="rows">{items.map((i, k) => <div className="row" key={k}><span>{i.l}</span><span>{i.r}</span></div>)}
+    {!items.length && <div className="row"><span className="muted">Nothing yet</span><span /></div>}</div>;
+
+export const Section = ({ title, children }: { title: string; children: ReactNode }) => <div className="tile"><h3>{title}</h3>{children}</div>;
 
 export function Curve({ data }: { data: { d: string; nav: number; spy: number }[] }) {
-  if (data.length < 2) return <p className="muted">Not enough data yet for a curve.</p>;
-  const W = 640, H = 200, P = 28, all = data.flatMap((p) => [p.nav, p.spy]);
-  const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
-  const x = (i: number) => P + (i * (W - 2 * P)) / (data.length - 1), y = (v: number) => H - P - ((v - lo) / span) * (H - 2 * P);
+  if (data.length < 2) return <p className="muted">Not enough data yet for a curve (needs 2+ days).</p>;
+  const W = 520, H = 190, L = 44, R = 10, T = 10, B = 24, all = data.flatMap((p) => [p.nav, p.spy]);
+  const lo0 = Math.min(...all), hi0 = Math.max(...all), pad = (hi0 - lo0) * 0.15 || 100, lo = lo0 - pad, hi = hi0 + pad;
+  const x = (i: number) => L + (i * (W - L - R)) / (data.length - 1), y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   const line = (k: "nav" | "spy") => data.map((p, i) => `${x(i)},${y(p[k])}`).join(" ");
-  return (<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Equity curve versus SPY" className="curve">
-    <polyline points={line("spy")} fill="none" stroke="#8a94a6" strokeWidth="2" strokeDasharray="5 4" />
-    <polyline points={line("nav")} fill="none" stroke="#0b6bcb" strokeWidth="2.5" />
-    <text x={P} y={14} fontSize="11" fill="#0b6bcb">Portfolio</text><text x={P + 70} y={14} fontSize="11" fill="#667">SPY</text>
-    <text x={P} y={H - 6} fontSize="10" fill="#667">{data[0].d}</text><text x={W - P} y={H - 6} fontSize="10" fill="#667" textAnchor="end">{data[data.length - 1].d}</text>
+  const ticks = [lo, (lo + hi) / 2, hi];
+  return (<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Equity curve versus SPY" className="chart">
+    {ticks.map((t, i) => <g key={i}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#32376b" /><text x={L - 6} y={y(t) + 4} fontSize="11" fill="#a9aed3" textAnchor="end">{Math.round(t).toLocaleString("en-US")}</text></g>)}
+    <polyline points={line("spy")} fill="none" stroke="#8a90bd" strokeWidth="2" strokeDasharray="5 4" />
+    <polyline points={line("nav")} fill="none" stroke="#5ab8f2" strokeWidth="2.5" />
+    <text x={L} y={H - 6} fontSize="11" fill="#a9aed3">{data[0].d}</text><text x={W - R} y={H - 6} fontSize="11" fill="#a9aed3" textAnchor="end">{data[data.length - 1].d}</text>
   </svg>);
 }

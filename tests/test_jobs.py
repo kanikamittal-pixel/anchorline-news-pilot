@@ -22,17 +22,31 @@ class FakeAlpaca:
     def __init__(self, equity=100000.0, cash=100000.0, prices=None):
         self.eq, self.cash, self.px = equity, cash, prices or {"SPY": 500.0, "AAA": 50.0, "BBB": 20.0}
         self.orders, self.pos = {}, {}
+        self.meta = {"AAA": ("Alpha Corp", 5e7), "BBB": ("Beta Inc", 5e7)}
+        self.prev = {"AAA": 49.0, "BBB": 19.5}
+        self.opens, self.cancelled = [], 0
+    def asset(self, s): return {"tradable": True, "exchange": "NASDAQ", "name": self.meta.get(s, ("X", 0))[0]}
+    def daily_bars(self, s, a, b): return [{"c": self.prev.get(s, 1.0), "v": self.meta.get(s, ("X", 0))[1] / max(self.prev.get(s, 1.0), 1e-9)}] * 20
+    def open_orders(self, s): return list(self.opens)
+    def cancel_symbol_orders(self, s): self.cancelled += 1; self.opens = []; return 1
+    def last_sell_fill(self, s): return None
     def account(self): return {"equity": str(self.eq), "cash": str(self.cash)}
     def positions(self): return [{"symbol": s, "market_value": str(q * self.px[s]), "current_price": str(self.px[s])} for s, q in self.pos.items()]
     def last_price(self, s): return self.px[s]
     def order_by_client_id(self, c): return self.orders.get(c)
-    def submit(self, *, symbol, qty, side, trade_id, tif="day"):
+    def submit(self, *, symbol, qty, side, trade_id, tif="day", stop_price=None, order_type="market"):
+        if order_type == "stop":
+            self.opens.append({"side": "sell", "type": "stop", "stop": stop_price}); self.orders[trade_id] = {"status": "new"}; return {}
+        if side == "buy" and stop_price: self.last_stop = stop_price
         if trade_id in self.orders: return self.orders[trade_id]
         o = {"status": "filled", "filled_avg_price": str(self.px[symbol]), "filled_qty": str(qty), "side": side,
              "filled_at": "2026-12-16T15:00:00Z", "updated_at": "2026-12-16T15:00:00Z", "symbol": symbol}
         self.orders[trade_id] = o
         self.pos[symbol] = self.pos.get(symbol, 0) + (qty if side == "buy" else -qty)
         return o
+
+
+def ok_fetch(url): return "ok", "AAA beats. Alpha Corp raised full-year guidance sharply today."
 
 
 def mk(today=date(2026, 12, 16), alp=None, gmail=None, store=None):
@@ -43,32 +57,32 @@ def mk(today=date(2026, 12, 16), alp=None, gmail=None, store=None):
 
 def ev(item="n1", ticker="AAA", conv=0.5, source="edgar"):
     return ScoredEvent(item_id=item, news_url=f"https://x/{item}", source=source, published_at="2026-12-16T12:00:00+00:00",
-                       score=EventScore(ticker=ticker, event_type="earnings_beat", direction="long", materiality=.8, novelty=.8, horizon_days=2, why="w"),
+                       score=EventScore(ticker=ticker, event_type="earnings_beat", direction="long", materiality=.8, novelty=.8, horizon_days=2, why="w", quote="Alpha Corp raised full-year guidance sharply today."),
                        source_trust=.8, conviction=conv)
 
 
 def test_entry_links_news_sizes_from_cash_and_is_idempotent():
-    c = mk(); out = run_entries(c, [ev()], {"n1": "Beat"})
+    c = mk(); out = run_entries(c, [ev()], {"n1": "Beat"}, fetch=ok_fetch)
     assert out[0]["decision"] == "bought"
     t = c.store.get_trade(trade_id_for("n1", "AAA"))
     assert t["news_url"] == "https://x/n1" and t["rule_version"] == 1 and t["status"] == "submitted"
     assert t["qty"] * 50 <= 100000 * 0.08 and t["qty"] * 50 >= 100000 * 0.05 * 0.99
-    assert run_entries(c, [ev()], {}) == []                       # re-run: no second order
+    assert run_entries(c, [ev()], {}, fetch=ok_fetch) == []                       # re-run: no second order
     assert len(c.alpaca.orders) == 1
 
 
 def test_below_conviction_and_no_buys_on_final_day():
-    c = mk(); assert run_entries(c, [ev(conv=0.1)], {})[0]["reason"] == "below_conviction"
-    c2 = mk(today=date(2026, 12, 18)); assert run_entries(c2, [ev()], {})[0]["reason"] == "final_day_no_new_buys"
+    c = mk(); assert run_entries(c, [ev(conv=0.1)], {}, fetch=ok_fetch)[0]["reason"] == "below_conviction"
+    c2 = mk(today=date(2026, 12, 18)); assert run_entries(c2, [ev()], {}, fetch=ok_fetch)[0]["reason"] == "final_day_no_new_buys"
     assert not c2.alpaca.orders
 
 
 def test_cash_floor_blocks():
-    c = mk(alp=FakeAlpaca(cash=5100.0)); assert run_entries(c, [ev()], {})[0]["reason"] in ("cash_floor", "size_too_small")
+    c = mk(alp=FakeAlpaca(cash=5100.0)); assert run_entries(c, [ev()], {}, fetch=ok_fetch)[0]["reason"] in ("cash_floor", "size_too_small")
 
 
 def _open(c):
-    run_entries(c, [ev()], {"n1": "Beat"}); reconcile(c)
+    run_entries(c, [ev()], {"n1": "Beat"}, fetch=ok_fetch); reconcile(c)
     return c.store.get_trade(trade_id_for("n1", "AAA"))
 
 
@@ -93,7 +107,7 @@ def mk_like(c, today): c.today = today; return c
 
 def test_day3_exit_before_friday():
     c = mk(today=date(2026, 12, 14)); c.alpaca.px["AAA"] = 50.0
-    run_entries(c, [ev()], {}); reconcile(c)
+    run_entries(c, [ev()], {}, fetch=ok_fetch); reconcile(c)
     c.store.update_trade(trade_id_for("n1", "AAA"), {"entry_date": "2026-12-14"})
     assert run_exits(mk_like(c, date(2026, 12, 15)), True) == []
     assert run_exits(mk_like(c, date(2026, 12, 16)), True)[0]["reason"] == "day3_exit"
@@ -153,3 +167,50 @@ def test_round_robin_selection_does_not_starve_sources():
     items = [mk_i("edgar", n) for n in range(30)] + [mk_i("globenewswire", n) for n in range(3)] + [mk_i("alpaca", n) for n in range(3)]
     got = select_for_scoring(items, 12)
     assert {i.source for i in got} >= {"edgar", "globenewswire", "alpaca"} and len(got) == 12
+
+
+def _run(c, **kw):
+    kw.setdefault("fetch", ok_fetch); return run_entries(c, [ev(**{k: v for k, v in kw.items() if k in ("ticker", "conv")})], {"n1": "Beat"}, fetch=kw["fetch"])
+
+
+def test_priced_in_spike_illiquid_and_penny_names_are_blocked():
+    c = mk(); c.alpaca.prev["AAA"] = 25.0                      # price 50 vs prior close 25: +100%
+    assert _run(c)[0]["reason"] == "already_priced_in"
+    c = mk(); c.alpaca.meta["AAA"] = ("Alpha Corp", 1e5)
+    assert _run(c)[0]["reason"] == "illiquid"
+    c = mk(); c.alpaca.px["AAA"] = 1.0; c.alpaca.prev["AAA"] = 1.0
+    assert _run(c)[0]["reason"] == "price_below_minimum"
+    assert not c.alpaca.orders
+
+
+def test_verification_blocks_wrong_company_fake_quote_dead_link():
+    c = mk(); assert _run(c, fetch=lambda u: ("ok", "Completely different story about Gamma Ltd."))[0]["reason"] == "story_does_not_name_company"
+    c = mk(); assert _run(c, fetch=lambda u: ("ok", "AAA Alpha Corp reported results but nothing quoted"))[0]["reason"] == "quote_not_in_source"
+    c = mk(); assert _run(c, fetch=lambda u: ("dead", "HTTP 404"))[0]["reason"] == "link_dead"
+    assert not c.alpaca.orders
+
+
+def test_buy_carries_broker_side_stop_and_open_positions_get_protected():
+    c = mk(); _run(c); assert c.alpaca.last_stop == 48.0          # 4% below 50
+    reconcile(c); assert any(o["type"] == "stop" for o in c.alpaca.opens)
+    n = len(c.alpaca.opens); reconcile(c); assert len(c.alpaca.opens) == n   # not duplicated
+
+
+def test_exit_cancels_the_stop_before_selling():
+    c = mk(); t = _open(c); c.alpaca.px["AAA"] = 47.0; run_exits(c, False); assert c.alpaca.cancelled >= 1
+
+
+def test_portfolio_limits():
+    c = mk(); c.rules = RuleParams(version=1, max_new_trades_per_day=1)
+    assert _run(c)[0]["decision"] == "bought"
+    c.alpaca.px["BBB"] = 20.0
+    out = run_entries(c, [ev(item="n2", ticker="BBB")], {}, fetch=ok_fetch)
+    assert out[0]["reason"] == "max_new_trades_today"
+    c2 = mk(); c2.store.kv_set("day_start:2026-12-16", {"equity": 110000.0})      # equity is down 9% on the day
+    assert _run(c2)[0]["reason"] == "daily_loss_halt"
+
+
+def test_trust_ignores_noise_moves():
+    from anchorline.learning.trust import update_trust
+    st = MemoryStore(); update_trust(st, "edgar", True, "t1", abnormal=0.001); assert st.latest_trust("edgar") is None
+    update_trust(st, "edgar", True, "t2", abnormal=0.03); assert st.latest_trust("edgar")[2] == 1

@@ -11,7 +11,12 @@ BOUNDS = {
     "max_position_pct": (0.01, 0.10), "size_min_pct": (0.01, 0.08), "size_max_pct": (0.02, 0.08),
     "cash_floor_pct": (0.05, 0.50), "stop_loss_pct": (0.01, 0.04), "drawdown_halt_pct": (0.01, 0.05),
     "conviction_threshold": (0.05, 0.95), "max_hold_days": (1, 3),
+    "min_price": (2.0, 100.0), "min_avg_dollar_volume": (5e6, 1e9), "max_move_pct": (1.0, 12.0), "min_move_pct": (-3.0, 0.0),
+    "max_open_positions": (1, 8), "max_new_trades_per_day": (1, 4), "daily_loss_halt_pct": (0.005, 0.03),
 }
+
+
+INT_PARAMS = {"max_hold_days", "max_open_positions", "max_new_trades_per_day"}
 
 
 def validate_diff(proposed: dict, current: RuleParams) -> tuple[dict, dict[str, str]]:
@@ -21,7 +26,7 @@ def validate_diff(proposed: dict, current: RuleParams) -> tuple[dict, dict[str, 
         if k not in BOUNDS:
             bad[k] = "not an adjustable parameter"; continue
         try:
-            x = int(v) if k == "max_hold_days" else float(v)
+            x = int(v) if k in INT_PARAMS else float(v)
         except (TypeError, ValueError):
             bad[k] = "not a number"; continue
         lo, hi = BOUNDS[k]

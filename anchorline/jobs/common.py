@@ -46,15 +46,15 @@ def ingest_and_score(ctx, lookback_hours: int = 20) -> dict:
     items = [i for i in res["new_unique"] if prefilter(i) is None]
     capped = max(0, len(items) - MAX_LLM_ITEMS)
     items = select_for_scoring(items, MAX_LLM_ITEMS)
-    scored, titles, unscored = [], {}, 0
+    scored, titles, summaries, unscored = [], {}, {}, 0
     for it in items:
         se = score_item(ctx.llm, it, current_trust(ctx.store, it.source))
-        titles[it.id] = it.title
+        titles[it.id] = it.title; summaries[it.id] = it.summary
         if se:
             scored.append(se)
         else:
             unscored += 1
-    return {"fetched": res["fetched"], "new": len(res["new_unique"]), "scored": scored, "titles": titles,
+    return {"fetched": res["fetched"], "new": len(res["new_unique"]), "scored": scored, "titles": titles, "summaries": summaries,
             "unscored": unscored, "capped": capped, "errors": res["errors"]}
 
 
@@ -65,6 +65,8 @@ def update_equity_and_halt(ctx) -> bool:
     base = ctx.store.kv_get("spy_baseline")
     if not base:
         ctx.store.kv_set("spy_baseline", {"px": spy_px}); base = {"px": spy_px}
+    if ctx.store.kv_get(f"day_start:{ctx.today.isoformat()}") is None:
+        ctx.store.kv_set(f"day_start:{ctx.today.isoformat()}", {"equity": equity})
     halted = drawdown_halted(equity, ctx.rules, START_EQUITY)
     ctx.store.upsert_equity(ctx.today.isoformat(), round(equity, 2), round(START_EQUITY * spy_px / base["px"], 2), halted)
     if halted and not ctx.dry_run and ctx.store.kv_get("halt_alerted") is None and ctx.gmail:

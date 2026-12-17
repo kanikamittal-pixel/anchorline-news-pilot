@@ -26,3 +26,13 @@ Beta trust learning, drawdown halt + alert, per-run LLM cap (40 items, round-rob
 Found and fixed while testing: EDGAR boilerplate starved wire/Alpaca news of the LLM budget; OpenRouter BYOK reported cost 0
 (real cost is `cost_details.upstream_inference_cost`).
 First live run: midsession 2026-12-16 bought GYRE and LIDR (paper), ~6.5% each.
+
+## Logic hardening 2026-12-17
+Added after reviewing the first live trades (LIDR bought at $1.08 after an ~84% same-day spike; GYRE slid past its -4% stop because
+the GitHub scheduler ran hours late):
+- Pre-trade market checks from broker data: tradable on a major exchange, price >= $2, 20-day avg dollar volume >= $5M,
+  move since prior close within [-3%, +12%] (rule parameters, versioned, tighten-only via email).
+- Verification by code: the story must name the company, the link must not be dead, and the model's quote must appear word for word in the source.
+- Portfolio limits: max 8 open positions, max 4 new trades a day, 3% daily-loss halt, no repeat trade on the same company within a day.
+- Broker-side stop (OTO leg, GTC) on every buy and a resting stop re-placed for any open position, cancelled before our own exits.
+- Source trust ignores outcomes within 0.25 points of SPY (noise band).
