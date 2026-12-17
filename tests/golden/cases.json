@@ -508,8 +508,8 @@
    "cat": "edge",
    "name": "price exactly at minimum",
    "m": {
-    "price": 2.0,
-    "prev": 2.0,
+    "price": 5.0,
+    "prev": 5.0,
     "adv": 50000000.0
    },
    "exp": null
@@ -532,16 +532,16 @@
    "m": {
     "price": 50,
     "prev": 50,
-    "adv": 5000000
+    "adv": 10000000
    },
    "exp": null
   },
   {
    "id": "E-MKT-05",
    "cat": "edge",
-   "name": "move exactly +12% allowed",
+   "name": "move exactly +6% allowed",
    "m": {
-    "price": 56,
+    "price": 53,
     "prev": 50,
     "adv": 50000000.0
    },

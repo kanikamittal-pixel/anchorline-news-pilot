@@ -20,9 +20,9 @@ class RuleParams:
     drawdown_halt_pct: float = 0.05
     conviction_threshold: float = 0.35
     max_hold_days: int = 3
-    min_price: float = 2.0                  # no sub-$2 names
-    min_avg_dollar_volume: float = 5_000_000.0
-    max_move_pct: float = 12.0              # already up more than this since prior close = priced in
+    min_price: float = 5.0                  # no sub-$5 names (cheap spikers hit stops hard)
+    min_avg_dollar_volume: float = 10_000_000.0
+    max_move_pct: float = 6.0               # already up more than this since prior close = priced in
     min_move_pct: float = -3.0              # down more than this despite the news = market disagrees
     max_open_positions: int = 8
     max_new_trades_per_day: int = 4
