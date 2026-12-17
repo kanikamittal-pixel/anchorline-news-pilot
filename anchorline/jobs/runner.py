@@ -61,6 +61,7 @@ def stops(c) -> dict:
     """Hourly stop-loss sweep during the session (no LLM, no new entries)."""
     res = reconcile(c)
     clear_flatten_when_done(c)
+    update_equity_and_halt(c)                                 # refresh NAV on the dashboard and re-check the drawdown halt every hour
     # Redundancy for the hard deadline: on the final day, late-session sweeps also flatten everything.
     final_sweep = c.today == FINAL_DAY and c.now.hour >= 19
     return {"reconcile": res, "exits": run_exits(c, check_time_exits=final_sweep)}
