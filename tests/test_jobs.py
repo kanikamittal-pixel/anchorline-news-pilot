@@ -232,3 +232,8 @@ def test_gmail_client_passes_the_query_through():
         seen.append(dict(req.url.params)); return httpx.Response(200, json={"messages": []})
     Gmail("a", "b", "c", httpx.Client(transport=httpx.MockTransport(h))).unread(query="in:inbox is:unread pilot")
     assert seen[0]["q"] == "in:inbox is:unread pilot"
+
+
+def test_quiet_day_report_says_what_was_reviewed():
+    c = mk(); body = build_report(c, {"fetched": 500, "new": 480, "scored": 40, "positive": 3})[1]
+    assert "QUIET DAY" in body and "500 news items" in body and "40 were scored" in body and "3 were judged positive" in body

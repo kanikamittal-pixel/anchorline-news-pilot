@@ -28,9 +28,10 @@ def preopen(c) -> dict:
     c.rules = ctxmod.rules_from_store(c.store)           # apply rule changes before scoring/gating
     reconcile(c); update_equity_and_halt(c)
     r, entries = _entries(c)
-    out.update(news={k: r[k] for k in ("fetched", "new", "unscored", "capped", "errors")}, entries=entries)
+    out.update(news={**{k: r[k] for k in ("fetched", "new", "unscored", "capped", "errors")}, "scored": len(r["scored"]),
+                     "positive": sum(1 for s in r["scored"] if s.score.direction == "long")}, entries=entries)
     if not c.dry_run and c.gmail:
-        subj, body = build_report(c)
+        subj, body = build_report(c, out["news"])
         c.gmail.send(ALLOWED_SENDER, subj, body)
         out["report_sent"] = True
     return out

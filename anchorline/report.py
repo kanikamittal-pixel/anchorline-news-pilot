@@ -6,7 +6,7 @@ from anchorline.clock import trading_days_held
 START = 100_000.0
 
 
-def build_report(ctx) -> tuple[str, str]:
+def build_report(ctx, stats: dict | None = None) -> tuple[str, str]:
     st, day = ctx.store, ctx.today
     since = ctx.now - timedelta(hours=24)
     eq = st.latest_equity() or {"nav": START, "spy_nav": START, "halted": False}
@@ -26,7 +26,12 @@ def build_report(ctx) -> tuple[str, str]:
     wins = sum(1 for t in done if (t.get("pnl") or 0) > 0)
     L.append(f"Completed round trips: {len(done)}" + (f" (win rate {wins/len(done)*100:.0f}%)" if done else ""))
     if not (opened or closed or blocked):
-        L += ["", "QUIET DAY: no trades opened or closed and nothing met the conviction bar."]
+        why = ""
+        if stats:
+            why = (f" This run reviewed {stats.get('fetched', 0)} news items (SEC filings, press-release wires, Alpaca news), "
+                   f"{stats.get('new', 0)} were new, {stats.get('scored', 0)} were scored by the AI and {stats.get('positive', 0)} were judged positive; "
+                   f"none passed every check (conviction, price/liquidity, verification of company and quote, portfolio limits).")
+        L += ["", "QUIET DAY: no trades opened or closed." + (why or " Nothing met the conviction bar and the checks.")]
     if ctx.rules.paused or ctx.rules.flatten_now:
         L.insert(2, "INSTRUCTION IN FORCE: new buying is paused" + (" and a close-all is in progress" if ctx.rules.flatten_now else "") + ". Exits keep running.")
     if ctx.rules.blocked_tickers or ctx.rules.blocked_sectors:
