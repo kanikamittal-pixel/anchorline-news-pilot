@@ -27,6 +27,10 @@ class RuleParams:
     max_open_positions: int = 8
     max_new_trades_per_day: int = 4
     daily_loss_halt_pct: float = 0.03       # halt new buys after a 3% fall in one day
+    paused: bool = False                    # instruction: stop opening new positions (exits keep running)
+    flatten_now: bool = False               # instruction: sell everything now (also pauses buying)
+    blocked_tickers: tuple = ()
+    blocked_sectors: tuple = ()             # sector is an AI judgement from the story text
 
 
 @dataclass(frozen=True)
@@ -62,6 +66,10 @@ def check_buy(p: Proposal, acct: Account, positions: dict[str, float], rules: Ru
     """positions: ticker -> current market value. Returns qty sized from CASH, honouring all caps."""
     if not (p.news_url and p.news_ts and p.news_source):
         return Decision(False, reason="no_news_link")
+    if rules.paused or rules.flatten_now:
+        return Decision(False, reason="paused_by_instruction")
+    if p.ticker.upper() in {t.upper() for t in rules.blocked_tickers}:
+        return Decision(False, reason="ticker_blocked_by_instruction")
     if drawdown_halted(acct.equity, rules):
         return Decision(False, reason="drawdown_halt")
     if p.conviction < rules.conviction_threshold:

@@ -59,6 +59,8 @@ def run_entries(ctx, scored: list, titles: dict[str, str], summaries: dict[str, 
         px = None
         if not reason:
             reason = check_portfolio(n_open, trades_today, day_pnl, ctx.rules)
+        if not reason and s.sector and any(b in s.sector or s.sector in b for b in ctx.rules.blocked_sectors):
+            reason = "sector_blocked_by_instruction"
         if not reason and s.ticker in recent:
             reason = "repeat_story"
         if not reason:

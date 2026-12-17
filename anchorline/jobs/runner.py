@@ -13,7 +13,7 @@ from anchorline.email.verify import ALLOWED_SENDER
 from anchorline.jobs.common import ingest_and_score, update_equity_and_halt
 from anchorline.report import build_report
 from anchorline.trading.entries import run_entries
-from anchorline.trading.exits import run_exits
+from anchorline.trading.exits import clear_flatten_when_done, run_exits
 from anchorline.trading.reconcile import reconcile
 
 
@@ -46,6 +46,7 @@ def midsession(c) -> dict:
 def preclose(c) -> dict:
     reconcile(c)
     exits = run_exits(c, check_time_exits=True)
+    clear_flatten_when_done(c)
     if exits and not c.dry_run:
         for _ in range(6):                               # market sells fill in seconds; poll briefly
             time.sleep(10)
@@ -58,6 +59,7 @@ def preclose(c) -> dict:
 def stops(c) -> dict:
     """Hourly stop-loss sweep during the session (no LLM, no new entries)."""
     res = reconcile(c)
+    clear_flatten_when_done(c)
     # Redundancy for the hard deadline: on the final day, late-session sweeps also flatten everything.
     final_sweep = c.today >= FINAL_DAY and c.now.hour >= 19
     return {"reconcile": res, "exits": run_exits(c, check_time_exits=final_sweep)}

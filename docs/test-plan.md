@@ -10,3 +10,5 @@ Expected results live in `tests/golden/cases.json` (written down first, not deri
 | Live smoke | `live` | Deployed dashboard links and scoping, 404 on bad tokens, paper account locked down, anon DB key denied, live book obeys 10% cap and long-only (read-only) | `tests/golden/test_live_smoke.py` (`LIVE=1 pytest -m live`) |
 
 Run: `pytest -q` (everything offline) · `pytest -m functional|edge|nonfunctional` · `LIVE=1 pytest -m live`.
+
+`tests/golden/test_instructions.py` covers condition changes by email: pause/resume, close-all (one-shot, clears itself, buying stays paused), blocked tickers and sectors, cash-floor changes, malformed instructions rejected, unverified senders ignored, and the report showing the reason and instructions in force.

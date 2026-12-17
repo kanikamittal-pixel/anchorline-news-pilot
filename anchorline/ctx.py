@@ -26,7 +26,7 @@ class Ctx:
 def rules_from_store(store) -> RuleParams:
     v, params = store.latest_rules()
     known = {f.name for f in fields(RuleParams)} - {"version"}
-    return RuleParams(version=v, **{k: x for k, x in params.items() if k in known})
+    return RuleParams(version=v, **{k: (tuple(x) if isinstance(x, list) else x) for k, x in params.items() if k in known})
 
 
 def build(dry_run: bool = False) -> Ctx:

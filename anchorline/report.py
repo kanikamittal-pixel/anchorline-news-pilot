@@ -27,12 +27,20 @@ def build_report(ctx) -> tuple[str, str]:
     L.append(f"Completed round trips: {len(done)}" + (f" (win rate {wins/len(done)*100:.0f}%)" if done else ""))
     if not (opened or closed or blocked):
         L += ["", "QUIET DAY: no trades opened or closed and nothing met the conviction bar."]
-    L += ["", f"Trades opened/queued today ({len(opened)}):"] + [f"  {t['ticker']} x{t['qty']} [{t['status']}] conv {float(t.get('conviction') or 0):.2f} - {t['news_url']}" for t in opened]
-    L += ["", f"Trades closed in last 24h ({len(closed)}):"] + [f"  {t['ticker']} pnl ${float(t.get('pnl') or 0):,.2f} ({t.get('exit_reason')})" for t in closed]
+    if ctx.rules.paused or ctx.rules.flatten_now:
+        L.insert(2, "INSTRUCTION IN FORCE: new buying is paused" + (" and a close-all is in progress" if ctx.rules.flatten_now else "") + ". Exits keep running.")
+    if ctx.rules.blocked_tickers or ctx.rules.blocked_sectors:
+        L.insert(2, f"Instructions in force: blocked tickers {list(ctx.rules.blocked_tickers) or 'none'}, blocked sectors {list(ctx.rules.blocked_sectors) or 'none'}")
+    L += ["", f"Trades opened/queued today ({len(opened)}):"]
+    for t in opened:
+        L += [f"  {t['ticker']} x{t['qty']} [{t['status']}] conviction {float(t.get('conviction') or 0):.2f}", f"    Why: {t.get('reason')}", f"    News: {t['news_url']} ({t.get('source')})"]
+    L += ["", f"Trades closed in last 24h ({len(closed)}):"]
+    for t in closed:
+        L += [f"  {t['ticker']} pnl ${float(t.get('pnl') or 0):,.2f} ({t.get('exit_reason')})", f"    What happened: {t.get('postmortem')}"]
     L += ["", f"Open positions ({len(open_pos)}):"]
     for t in open_pos:
         n = trading_days_held(date.fromisoformat(t["entry_date"]), day, ctx.calendar) + 1
-        L.append(f"  {t['ticker']} x{t['qty']} @ {t.get('entry_price')} - day {n} of 3" + (f" [selling: {t.get('exit_reason')}]" if t["status"] == "closing" else ""))
+        L.append(f"  {t['ticker']} x{t['qty']} @ {t.get('entry_price')} - day {n} of 3 - bought on: {t['news_url']}" + (f" [selling: {t.get('exit_reason')}]" if t["status"] == "closing" else ""))
     L += ["", f"Blocked trades ({len(blocked)}):"] + [f"  {e['ticker']}: {e['block_reason']} (conv {float(e.get('conviction') or 0):.2f})" for e in blocked[:20]]
     L += ["", f"Rule changes ({len(rule_changes)}):"] + [f"  v{r['version']}: {r.get('note')}" for r in rule_changes]
     L += ["", f"Emails received but not acted on ({len(ign)}):"] + [f"  from {e.get('from_addr')}: {e.get('subject')} - {e.get('reason')}" for e in ign]
