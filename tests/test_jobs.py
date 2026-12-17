@@ -122,7 +122,7 @@ def test_post_fill_cap_trim():
 
 class Gm:
     def __init__(self, msgs): self.msgs, self.sent, self.read = msgs, [], []
-    def unread(self, limit=25): return self.msgs
+    def unread(self, limit=25, query=''): self.query = query; return self.msgs
     def mark_read(self, g): self.read.append(g)
     def send(self, to, subj, text, html=None, in_reply_to=None): self.sent.append((to, subj, text)); return "id"
 
@@ -214,3 +214,21 @@ def test_trust_ignores_noise_moves():
     from anchorline.learning.trust import update_trust
     st = MemoryStore(); update_trust(st, "edgar", True, "t1", abnormal=0.001); assert st.latest_trust("edgar") is None
     update_trust(st, "edgar", True, "t2", abnormal=0.03); assert st.latest_trust("edgar")[2] == 1
+
+
+def test_inbox_only_asks_gmail_for_pilot_related_mail_never_the_whole_mailbox():
+    from anchorline.email.inbox import PILOT_QUERY
+    g = Gm([]); process_inbox(mk(gmail=g))
+    assert g.query == PILOT_QUERY and "is:unread" in g.query and "from:pg27.mesaschool.co" in g.query
+    assert g.query.strip() != "in:inbox is:unread"                      # a bare unread query would sweep up personal mail
+
+
+def test_gmail_client_passes_the_query_through():
+    import httpx
+    from anchorline.email.gmail import Gmail
+    seen = []
+    def h(req):
+        if "oauth2" in str(req.url): return httpx.Response(200, json={"access_token": "t"})
+        seen.append(dict(req.url.params)); return httpx.Response(200, json={"messages": []})
+    Gmail("a", "b", "c", httpx.Client(transport=httpx.MockTransport(h))).unread(query="in:inbox is:unread pilot")
+    assert seen[0]["q"] == "in:inbox is:unread pilot"

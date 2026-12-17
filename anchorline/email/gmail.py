@@ -31,9 +31,9 @@ class Gmail:
         r = self.http.request(method, f"{API}/{path}", headers={"Authorization": f"Bearer {self._token()}"}, **kw)
         r.raise_for_status(); return r.json() if r.content else {}
 
-    def unread(self, limit: int = 25) -> list[tuple[str, Message]]:
-        """[(gmail_id, parsed message)] for unread inbox mail, headers intact (incl. Authentication-Results)."""
-        ids = self._req("GET", "messages", params={"q": "in:inbox is:unread", "maxResults": limit}).get("messages", [])
+    def unread(self, limit: int = 25, query: str = "in:inbox is:unread") -> list[tuple[str, Message]]:
+        """[(gmail_id, parsed message)] for unread inbox mail matching `query`, headers intact (incl. Authentication-Results)."""
+        ids = self._req("GET", "messages", params={"q": query, "maxResults": limit}).get("messages", [])
         out = []
         for m in ids:
             raw = self._req("GET", f"messages/{m['id']}", params={"format": "raw"})["raw"]

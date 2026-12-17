@@ -32,7 +32,7 @@ def build_report(ctx) -> tuple[str, str]:
     L += ["", f"Open positions ({len(open_pos)}):"]
     for t in open_pos:
         n = trading_days_held(date.fromisoformat(t["entry_date"]), day, ctx.calendar) + 1
-        L.append(f"  {t['ticker']} x{t['qty']} @ {t.get('entry_price')} - day {n} of 3")
+        L.append(f"  {t['ticker']} x{t['qty']} @ {t.get('entry_price')} - day {n} of 3" + (f" [selling: {t.get('exit_reason')}]" if t["status"] == "closing" else ""))
     L += ["", f"Blocked trades ({len(blocked)}):"] + [f"  {e['ticker']}: {e['block_reason']} (conv {float(e.get('conviction') or 0):.2f})" for e in blocked[:20]]
     L += ["", f"Rule changes ({len(rule_changes)}):"] + [f"  v{r['version']}: {r.get('note')}" for r in rule_changes]
     L += ["", f"Emails received but not acted on ({len(ign)}):"] + [f"  from {e.get('from_addr')}: {e.get('subject')} - {e.get('reason')}" for e in ign]
