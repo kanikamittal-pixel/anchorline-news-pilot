@@ -4,8 +4,8 @@ Every job is idempotent: a run keyed by (job, ET date) that already succeeded is
 underlying writes are also idempotent (trade_id / client_order_id), so a crash-and-rerun never double-trades.
 """
 from __future__ import annotations
-import json, sys, time, traceback
-from datetime import datetime, timezone
+import json, os, sys, time, traceback
+from datetime import date, datetime, timezone
 from anchorline import ctx as ctxmod
 from anchorline.clock import ET, FINAL_DAY
 from anchorline.email.inbox import process_inbox
@@ -75,8 +75,17 @@ JOBS = {"preopen": preopen, "midsession": midsession, "preclose": preclose, "sto
 NEEDS_OPEN_MARKET = {"midsession", "preclose", "stops"}   # GitHub cron can run hours late; never act on a closed market
 
 
+PILOT_END = date.fromisoformat(os.environ.get("PILOT_END_DATE", "2026-12-18"))   # last trading day of the test window
+
+
+def window_over(now: datetime | None = None) -> bool:
+    return (now or datetime.now(timezone.utc)).astimezone(ET).date() > PILOT_END
+
+
 def run_job(job: str, force: bool = False) -> dict:
     """Run one job once and return its result payload (also used by the always-on scheduler loop)."""
+    if window_over() and job != "dryrun":                  # after the window the book stays flat; the dashboard keeps showing the final state
+        return {"job": job, "skipped": "pilot window ended"}
     c = ctxmod.build(dry_run=(job == "dryrun"))
     c.alpaca.lock_down_account()                          # long-only, no margin, verified, every run
     if c.today not in c.calendar:

@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse, json, os, subprocess, sys, time
 from datetime import datetime, timedelta, timezone
 from anchorline.clock import ET
+from anchorline.jobs.runner import window_over
 
 # (job, earliest ET time, latest ET time). Windows are generous so a late start still catches up.
 WINDOWS = {
@@ -24,7 +25,7 @@ MAX_ATTEMPTS = 4
 def due_jobs(now_utc: datetime, done: set[str], last_try: dict[str, datetime], attempts: dict[str, int]) -> list[str]:
     """Pure: which jobs should be attempted now. `done` holds keys like 'preopen:2026-12-17'."""
     et = now_utc.astimezone(ET)
-    if et.weekday() > 4:
+    if et.weekday() > 4 or window_over(now_utc):
         return []
     day = et.date().isoformat(); hm = (et.hour, et.minute); out = []
 
@@ -61,6 +62,8 @@ def run(minutes: int, tick: float = 60.0, runner=None, now=lambda: datetime.now(
     print(json.dumps({"loop": "start", "until": end.isoformat()}), flush=True)
     while now() < end:
         t = now(); et = t.astimezone(ET); day = et.date().isoformat()
+        if window_over(t):
+            print(json.dumps({"loop": "pilot window ended, stopping"}), flush=True); return
         if handover_after is not None and not handed and t - begin >= timedelta(minutes=handover_after):
             handed = True
             print(json.dumps({"loop": "handover", "ok": handover()}), flush=True)

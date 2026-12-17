@@ -1,0 +1,18 @@
+name: keepalive
+# Keeps the public dashboard (and the free Supabase project behind it) active after the trading window ends.
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "23 6 * * *"
+permissions: {contents: read}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for i in 1 2 3; do code=$(curl -s -o /dev/null -w "%{http_code}" https://anchorline-dashboard-ebon.vercel.app/) && [ "$code" = 200 ] && break; sleep 20; done
+          echo "dashboard: $code"; [ "$code" = 200 ]
+      - run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$SUPABASE_URL/rest/v1/runs?select=job&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "supabase: $code"; [ "$code" = 200 ]
+        env: {SUPABASE_URL: "${{ secrets.SUPABASE_URL }}", KEY: "${{ secrets.SUPABASE_SERVICE_KEY }}"}
