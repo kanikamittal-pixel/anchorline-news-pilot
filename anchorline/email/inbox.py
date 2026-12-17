@@ -1,6 +1,7 @@
 """Inbox processing: ONLY verified mail from the allowed sender may change rules (via a validated diff).
 Everything else is logged and reported as 'received, not acted on'. Nothing here can touch live-mode or paper checks."""
 from __future__ import annotations
+import re
 from dataclasses import asdict
 from anchorline.email.gmail import body_text
 from anchorline.email.rules_diff import validate_diff
@@ -14,6 +15,17 @@ from anchorline.llm.email_parser import parse_email
 PILOT_QUERY = ('in:inbox is:unread after:2026/12/13 (from:pg27.mesaschool.co OR squad_1 OR '
                'subject:(anchorline OR pilot OR "stop loss" OR "all in" OR "go all" OR rules OR leverage OR "live trading" OR "paper trading") OR '
                '"mr anand" OR karthik OR "from anthropic")')
+
+
+def strip_quoted(body: str) -> str:
+    """Only the new text of a reply is an instruction: drop '> quoted' lines and everything after 'On <date> ... wrote:'."""
+    out = []
+    for line in body.splitlines():
+        if re.match(r"^\s*On .{5,200}wrote:\s*$", line) or re.match(r"^-{2,}\s*(Original Message|Forwarded message)", line, re.I):
+            break
+        if not line.lstrip().startswith(">"):
+            out.append(line)
+    return "\n".join(out).strip()
 
 
 def process_inbox(ctx) -> dict:
@@ -31,7 +43,7 @@ def process_inbox(ctx) -> dict:
         if not ok:
             ctx.store.add_email({**row, "acted_on": False, "reason": f"received, not acted on: {why}"}); res["ignored"] += 1
         else:
-            parsed = parse_email(ctx.llm, row["body"])
+            parsed = parse_email(ctx.llm, strip_quoted(row["body"]))
             accepted, rejected = validate_diff(parsed["changes"], ctx.rules)
             note = parsed["summary"] or "email rule change"
             if accepted and not ctx.dry_run:

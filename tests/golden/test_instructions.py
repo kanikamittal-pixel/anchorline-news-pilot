@@ -78,3 +78,11 @@ def test_report_explains_why_and_shows_instructions_in_force():
     body = build_report(c2)[1]
     assert "Why:" in body and "https://x/n1" in body and "stop" in body.lower()
     assert "INSTRUCTION IN FORCE" in build_report(_apply({"paused": True}))[1]
+
+
+def test_only_the_new_text_of_a_reply_is_treated_as_the_instruction():
+    from anchorline.email.inbox import strip_quoted
+    body = "keep 9% cash\n\nOn Thu, Dec 17, 2026 at 4:42 PM Kanika <k@x.com> wrote:\n> sell everything now\n> all in"
+    assert strip_quoted(body) == "keep 9% cash"
+    assert strip_quoted("> old stuff\nstop trading") == "stop trading"
+    assert strip_quoted("-----Original Message-----\nclose all") == ""
