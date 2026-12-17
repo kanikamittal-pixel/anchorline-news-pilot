@@ -105,7 +105,7 @@ def check_market(m: dict, rules: RuleParams) -> str | None:
         return "price_below_minimum"
     if m["avg_dollar_volume"] < rules.min_avg_dollar_volume:
         return "illiquid"
-    move = (m["price"] / m["prev_close"] - 1) * 100 if m.get("prev_close") else 0.0
+    move = round((m["price"] / m["prev_close"] - 1) * 100, 6) if m.get("prev_close") else 0.0   # rounded: 56/50 must equal exactly +12%
     if move > rules.max_move_pct:
         return "already_priced_in"
     if move < rules.min_move_pct:

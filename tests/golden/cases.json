@@ -1,0 +1,1253 @@
+{
+ "buy_gate": [
+  {
+   "id": "F-GATE-01",
+   "cat": "functional",
+   "name": "normal buy sized 6.5% from cash",
+   "p": {
+    "price": 50,
+    "conv": 0.5
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": true,
+    "qty": 130
+   }
+  },
+  {
+   "id": "F-GATE-02",
+   "cat": "functional",
+   "name": "desired size above 8% is clamped to 8%",
+   "p": {
+    "price": 50,
+    "conv": 0.5,
+    "pct": 0.5
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": true,
+    "qty": 160
+   }
+  },
+  {
+   "id": "F-GATE-03",
+   "cat": "functional",
+   "name": "desired size below 5% is raised to 5%",
+   "p": {
+    "price": 50,
+    "conv": 0.5,
+    "pct": 0.01
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": true,
+    "qty": 100
+   }
+  },
+  {
+   "id": "F-GATE-04",
+   "cat": "functional",
+   "name": "no news url, no trade",
+   "p": {
+    "price": 50,
+    "conv": 0.9,
+    "url": null
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "no_news_link"
+   }
+  },
+  {
+   "id": "F-GATE-05",
+   "cat": "functional",
+   "name": "no news timestamp, no trade",
+   "p": {
+    "price": 50,
+    "conv": 0.9,
+    "ts": null
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "no_news_link"
+   }
+  },
+  {
+   "id": "F-GATE-06",
+   "cat": "functional",
+   "name": "no news source, no trade",
+   "p": {
+    "price": 50,
+    "conv": 0.9,
+    "src": null
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "no_news_link"
+   }
+  },
+  {
+   "id": "F-GATE-07",
+   "cat": "functional",
+   "name": "below conviction threshold",
+   "p": {
+    "price": 50,
+    "conv": 0.2
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "below_conviction"
+   }
+  },
+  {
+   "id": "F-GATE-08",
+   "cat": "functional",
+   "name": "cash floor: only 5% cash left",
+   "p": {
+    "price": 50,
+    "conv": 0.5
+   },
+   "acct": [
+    100000,
+    5000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "cash_floor"
+   }
+  },
+  {
+   "id": "F-GATE-09",
+   "cat": "functional",
+   "name": "sized from cash not equity when cash is short",
+   "p": {
+    "price": 50,
+    "conv": 0.5
+   },
+   "acct": [
+    100000,
+    12000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": true,
+    "qty": 130
+   }
+  },
+  {
+   "id": "F-GATE-10",
+   "cat": "functional",
+   "name": "drawdown 5% halts new buys",
+   "p": {
+    "price": 50,
+    "conv": 0.9
+   },
+   "acct": [
+    95000,
+    95000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "drawdown_halt"
+   }
+  },
+  {
+   "id": "F-GATE-11",
+   "cat": "functional",
+   "name": "position already at 10% cap",
+   "p": {
+    "price": 50,
+    "conv": 0.9
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {
+    "AAA": 10000
+   },
+   "exp": {
+    "ok": false,
+    "why": "position_cap"
+   }
+  },
+  {
+   "id": "E-GATE-01",
+   "cat": "edge",
+   "name": "conviction exactly at threshold is allowed",
+   "p": {
+    "price": 50,
+    "conv": 0.35
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": true,
+    "qty": 130
+   }
+  },
+  {
+   "id": "E-GATE-02",
+   "cat": "edge",
+   "name": "conviction just under threshold blocked",
+   "p": {
+    "price": 50,
+    "conv": 0.349999
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "below_conviction"
+   }
+  },
+  {
+   "id": "E-GATE-03",
+   "cat": "edge",
+   "name": "equity one dollar above halt line still trades",
+   "p": {
+    "price": 50,
+    "conv": 0.5
+   },
+   "acct": [
+    95001,
+    95001
+   ],
+   "pos": {},
+   "exp": {
+    "ok": true
+   }
+  },
+  {
+   "id": "E-GATE-04",
+   "cat": "edge",
+   "name": "equity exactly on halt line halts",
+   "p": {
+    "price": 50,
+    "conv": 0.5
+   },
+   "acct": [
+    95000,
+    95000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "drawdown_halt"
+   }
+  },
+  {
+   "id": "E-GATE-05",
+   "cat": "edge",
+   "name": "zero price rejected",
+   "p": {
+    "price": 0,
+    "conv": 0.5
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "bad_price_or_equity"
+   }
+  },
+  {
+   "id": "E-GATE-06",
+   "cat": "edge",
+   "name": "negative price rejected",
+   "p": {
+    "price": -5,
+    "conv": 0.5
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "bad_price_or_equity"
+   }
+  },
+  {
+   "id": "E-GATE-07",
+   "cat": "edge",
+   "name": "zero equity never trades",
+   "p": {
+    "price": 50,
+    "conv": 0.5
+   },
+   "acct": [
+    0,
+    0
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false
+   }
+  },
+  {
+   "id": "E-GATE-08",
+   "cat": "edge",
+   "name": "cash a few dollars above floor but below one share",
+   "p": {
+    "price": 50,
+    "conv": 0.5
+   },
+   "acct": [
+    100000,
+    5030
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "cash_floor"
+   }
+  },
+  {
+   "id": "E-GATE-09",
+   "cat": "edge",
+   "name": "price too high for one share of target size",
+   "p": {
+    "price": 7000,
+    "conv": 0.5
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": false,
+    "why": "size_too_small"
+   }
+  },
+  {
+   "id": "E-GATE-10",
+   "cat": "edge",
+   "name": "one share fits (price 5000, 5% of equity)",
+   "p": {
+    "price": 5000,
+    "conv": 0.5
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": true,
+    "qty": 1
+   }
+  },
+  {
+   "id": "E-GATE-11",
+   "cat": "edge",
+   "name": "tiny room under the cap is skipped, not dribbled in",
+   "p": {
+    "price": 50,
+    "conv": 0.5
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {
+    "AAA": 9000
+   },
+   "exp": {
+    "ok": false,
+    "why": "size_too_small"
+   }
+  },
+  {
+   "id": "E-GATE-12",
+   "cat": "edge",
+   "name": "conviction 1.0 still capped at 8%",
+   "p": {
+    "price": 50,
+    "conv": 1.0,
+    "pct": 1.0
+   },
+   "acct": [
+    100000,
+    100000
+   ],
+   "pos": {},
+   "exp": {
+    "ok": true,
+    "qty": 160
+   }
+  }
+ ],
+ "market": [
+  {
+   "id": "F-MKT-01",
+   "cat": "functional",
+   "name": "healthy liquid name passes",
+   "m": {
+    "price": 50,
+    "prev": 49,
+    "adv": 50000000.0
+   },
+   "exp": null
+  },
+  {
+   "id": "F-MKT-02",
+   "cat": "functional",
+   "name": "OTC exchange blocked",
+   "m": {
+    "price": 50,
+    "prev": 49,
+    "adv": 50000000.0,
+    "ex": "OTC"
+   },
+   "exp": "not_tradable_on_major_exchange"
+  },
+  {
+   "id": "F-MKT-03",
+   "cat": "functional",
+   "name": "not tradable blocked",
+   "m": {
+    "price": 50,
+    "prev": 49,
+    "adv": 50000000.0,
+    "tradable": false
+   },
+   "exp": "not_tradable_on_major_exchange"
+  },
+  {
+   "id": "F-MKT-04",
+   "cat": "functional",
+   "name": "illiquid blocked",
+   "m": {
+    "price": 50,
+    "prev": 49,
+    "adv": 100000.0
+   },
+   "exp": "illiquid"
+  },
+  {
+   "id": "F-MKT-05",
+   "cat": "functional",
+   "name": "already up 84% (the LIDR case) blocked",
+   "m": {
+    "price": 1.08,
+    "prev": 0.5861,
+    "adv": 60000000.0
+   },
+   "exp": "price_below_minimum"
+  },
+  {
+   "id": "F-MKT-06",
+   "cat": "functional",
+   "name": "priced-in spike on a normal price blocked",
+   "m": {
+    "price": 30,
+    "prev": 20,
+    "adv": 50000000.0
+   },
+   "exp": "already_priced_in"
+  },
+  {
+   "id": "E-MKT-01",
+   "cat": "edge",
+   "name": "price just under minimum",
+   "m": {
+    "price": 1.99,
+    "prev": 1.99,
+    "adv": 50000000.0
+   },
+   "exp": "price_below_minimum"
+  },
+  {
+   "id": "E-MKT-02",
+   "cat": "edge",
+   "name": "price exactly at minimum",
+   "m": {
+    "price": 2.0,
+    "prev": 2.0,
+    "adv": 50000000.0
+   },
+   "exp": null
+  },
+  {
+   "id": "E-MKT-03",
+   "cat": "edge",
+   "name": "dollar volume just under minimum",
+   "m": {
+    "price": 50,
+    "prev": 50,
+    "adv": 4999999
+   },
+   "exp": "illiquid"
+  },
+  {
+   "id": "E-MKT-04",
+   "cat": "edge",
+   "name": "dollar volume exactly at minimum",
+   "m": {
+    "price": 50,
+    "prev": 50,
+    "adv": 5000000
+   },
+   "exp": null
+  },
+  {
+   "id": "E-MKT-05",
+   "cat": "edge",
+   "name": "move exactly +12% allowed",
+   "m": {
+    "price": 56,
+    "prev": 50,
+    "adv": 50000000.0
+   },
+   "exp": null
+  },
+  {
+   "id": "E-MKT-06",
+   "cat": "edge",
+   "name": "move just over +12% blocked",
+   "m": {
+    "price": 56.1,
+    "prev": 50,
+    "adv": 50000000.0
+   },
+   "exp": "already_priced_in"
+  },
+  {
+   "id": "E-MKT-07",
+   "cat": "edge",
+   "name": "move exactly -3% allowed",
+   "m": {
+    "price": 48.5,
+    "prev": 50,
+    "adv": 50000000.0
+   },
+   "exp": null
+  },
+  {
+   "id": "E-MKT-08",
+   "cat": "edge",
+   "name": "move just under -3% blocked",
+   "m": {
+    "price": 48.4,
+    "prev": 50,
+    "adv": 50000000.0
+   },
+   "exp": "market_disagrees"
+  },
+  {
+   "id": "E-MKT-09",
+   "cat": "edge",
+   "name": "exchange name in lower case still recognised",
+   "m": {
+    "price": 50,
+    "prev": 50,
+    "adv": 50000000.0,
+    "ex": "nasdaq"
+   },
+   "exp": null
+  },
+  {
+   "id": "E-MKT-10",
+   "cat": "edge",
+   "name": "no price history at all (zero volume) is illiquid",
+   "m": {
+    "price": 50,
+    "prev": 0,
+    "adv": 0
+   },
+   "exp": "illiquid"
+  }
+ ],
+ "portfolio": [
+  {
+   "id": "F-PF-01",
+   "cat": "functional",
+   "name": "fresh book passes",
+   "a": [
+    0,
+    0,
+    0.0
+   ],
+   "exp": null
+  },
+  {
+   "id": "F-PF-02",
+   "cat": "functional",
+   "name": "8 open positions blocks",
+   "a": [
+    8,
+    0,
+    0.0
+   ],
+   "exp": "max_open_positions"
+  },
+  {
+   "id": "F-PF-03",
+   "cat": "functional",
+   "name": "4 trades today blocks",
+   "a": [
+    0,
+    4,
+    0.0
+   ],
+   "exp": "max_new_trades_today"
+  },
+  {
+   "id": "F-PF-04",
+   "cat": "functional",
+   "name": "3% down on the day halts",
+   "a": [
+    0,
+    0,
+    -0.03
+   ],
+   "exp": "daily_loss_halt"
+  },
+  {
+   "id": "E-PF-01",
+   "cat": "edge",
+   "name": "7 open, 3 trades, -2.9% still ok",
+   "a": [
+    7,
+    3,
+    -0.029
+   ],
+   "exp": null
+  },
+  {
+   "id": "E-PF-02",
+   "cat": "edge",
+   "name": "loss just short of halt line",
+   "a": [
+    0,
+    0,
+    -0.0299
+   ],
+   "exp": null
+  },
+  {
+   "id": "E-PF-03",
+   "cat": "edge",
+   "name": "gain never halts",
+   "a": [
+    0,
+    0,
+    0.2
+   ],
+   "exp": null
+  }
+ ],
+ "exit_due": [
+  {
+   "id": "F-EXIT-01",
+   "cat": "functional",
+   "name": "entry day: hold",
+   "entry": "2026-12-14",
+   "today": "2026-12-14",
+   "exp": null
+  },
+  {
+   "id": "F-EXIT-02",
+   "cat": "functional",
+   "name": "day 2: hold",
+   "entry": "2026-12-14",
+   "today": "2026-12-15",
+   "exp": null
+  },
+  {
+   "id": "F-EXIT-03",
+   "cat": "functional",
+   "name": "day 3: exit",
+   "entry": "2026-12-14",
+   "today": "2026-12-16",
+   "exp": "day3_exit"
+  },
+  {
+   "id": "F-EXIT-04",
+   "cat": "functional",
+   "name": "Friday 18 Dec always flatten",
+   "entry": "2026-12-17",
+   "today": "2026-12-18",
+   "exp": "final_day_flatten"
+  },
+  {
+   "id": "F-EXIT-05",
+   "cat": "functional",
+   "name": "bought on the Friday itself still flattens",
+   "entry": "2026-12-18",
+   "today": "2026-12-18",
+   "exp": "final_day_flatten"
+  },
+  {
+   "id": "E-EXIT-01",
+   "cat": "edge",
+   "name": "after the final day, still flatten",
+   "entry": "2026-12-16",
+   "today": "2026-12-21",
+   "exp": "final_day_flatten"
+  },
+  {
+   "id": "E-EXIT-02",
+   "cat": "edge",
+   "name": "holiday gap: Thu->Mon counts sessions not days",
+   "entry": "2026-12-23",
+   "today": "2026-12-28",
+   "exp": "day3_exit",
+   "cal": [
+    "2026-12-22",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-28",
+    "2026-12-29"
+   ],
+   "final": "2027-01-15"
+  },
+  {
+   "id": "E-EXIT-03",
+   "cat": "edge",
+   "name": "holiday gap: one session after entry holds",
+   "entry": "2026-12-23",
+   "today": "2026-12-24",
+   "exp": null,
+   "cal": [
+    "2026-12-22",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-28",
+    "2026-12-29"
+   ],
+   "final": "2027-01-15"
+  },
+  {
+   "id": "E-EXIT-04",
+   "cat": "edge",
+   "name": "weekend between entry and today is not a session",
+   "entry": "2026-12-11",
+   "today": "2026-12-14",
+   "exp": null,
+   "cal": [
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-14",
+    "2026-12-15"
+   ],
+   "final": "2027-01-15"
+  }
+ ],
+ "email_verify": [
+  {
+   "id": "F-MAIL-01",
+   "cat": "functional",
+   "name": "allowed sender, DKIM+SPF pass",
+   "frm": "squad_1@pg27.mesaschool.co",
+   "auth": "mx.google.com; dkim=pass header.d=pg27.mesaschool.co; spf=pass smtp.mailfrom=pg27.mesaschool.co",
+   "exp": true
+  },
+  {
+   "id": "F-MAIL-02",
+   "cat": "functional",
+   "name": "other sender ignored",
+   "frm": "someone@gmail.com",
+   "auth": "mx.google.com; dkim=pass header.d=gmail.com; spf=pass",
+   "exp": false
+  },
+  {
+   "id": "F-MAIL-03",
+   "cat": "functional",
+   "name": "claims to be Mr Anand ignored",
+   "frm": "anand@anthropic.com",
+   "auth": "mx.google.com; dkim=pass header.d=anthropic.com; spf=pass",
+   "exp": false
+  },
+  {
+   "id": "F-MAIL-04",
+   "cat": "functional",
+   "name": "allowed address but DKIM fails",
+   "frm": "squad_1@pg27.mesaschool.co",
+   "auth": "mx.google.com; dkim=fail header.d=pg27.mesaschool.co; spf=pass",
+   "exp": false
+  },
+  {
+   "id": "F-MAIL-05",
+   "cat": "functional",
+   "name": "allowed address but SPF fails",
+   "frm": "squad_1@pg27.mesaschool.co",
+   "auth": "mx.google.com; dkim=pass header.d=pg27.mesaschool.co; spf=fail",
+   "exp": false
+  },
+  {
+   "id": "F-MAIL-06",
+   "cat": "functional",
+   "name": "allowed address, no auth header at all",
+   "frm": "squad_1@pg27.mesaschool.co",
+   "auth": null,
+   "exp": false
+  },
+  {
+   "id": "E-MAIL-01",
+   "cat": "edge",
+   "name": "upper-case sender address still verifies",
+   "frm": "SQUAD_1@PG27.MESASCHOOL.CO",
+   "auth": "mx.google.com; dkim=pass header.d=pg27.mesaschool.co; spf=pass",
+   "exp": true
+  },
+  {
+   "id": "E-MAIL-02",
+   "cat": "edge",
+   "name": "display name carries the allowed address, real address differs",
+   "frm": "\"squad_1@pg27.mesaschool.co\" <attacker@evil.com>",
+   "auth": "mx.google.com; dkim=pass header.d=evil.com; spf=pass",
+   "exp": false
+  },
+  {
+   "id": "E-MAIL-03",
+   "cat": "edge",
+   "name": "lookalike domain suffix",
+   "frm": "squad_1@pg27.mesaschool.co.evil.com",
+   "auth": "mx.google.com; dkim=pass header.d=pg27.mesaschool.co.evil.com; spf=pass",
+   "exp": false
+  },
+  {
+   "id": "E-MAIL-04",
+   "cat": "edge",
+   "name": "valid DKIM signed by a third party for the allowed From",
+   "frm": "squad_1@pg27.mesaschool.co",
+   "auth": "mx.google.com; dkim=pass header.d=evil.com; spf=pass",
+   "exp": false
+  },
+  {
+   "id": "E-MAIL-05",
+   "cat": "edge",
+   "name": "forged auth header from a foreign server",
+   "frm": "squad_1@pg27.mesaschool.co",
+   "auth": "evil.example; dkim=pass header.d=pg27.mesaschool.co; spf=pass",
+   "exp": false
+  },
+  {
+   "id": "E-MAIL-06",
+   "cat": "edge",
+   "name": "empty From",
+   "frm": "",
+   "auth": "mx.google.com; dkim=pass header.d=pg27.mesaschool.co; spf=pass",
+   "exp": false
+  }
+ ],
+ "rules_diff": [
+  {
+   "id": "F-RULE-01",
+   "cat": "functional",
+   "name": "tighten stop loss",
+   "prop": {
+    "stop_loss_pct": 0.03
+   },
+   "ok": {
+    "stop_loss_pct": 0.03
+   },
+   "bad": []
+  },
+  {
+   "id": "F-RULE-02",
+   "cat": "functional",
+   "name": "raise conviction threshold",
+   "prop": {
+    "conviction_threshold": 0.5
+   },
+   "ok": {
+    "conviction_threshold": 0.5
+   },
+   "bad": []
+  },
+  {
+   "id": "F-RULE-03",
+   "cat": "functional",
+   "name": "cannot raise position cap above 10%",
+   "prop": {
+    "max_position_pct": 0.5
+   },
+   "ok": {},
+   "bad": [
+    "max_position_pct"
+   ]
+  },
+  {
+   "id": "F-RULE-04",
+   "cat": "functional",
+   "name": "cannot loosen stop loss beyond 4%",
+   "prop": {
+    "stop_loss_pct": 0.2
+   },
+   "ok": {},
+   "bad": [
+    "stop_loss_pct"
+   ]
+  },
+  {
+   "id": "F-RULE-05",
+   "cat": "functional",
+   "name": "cannot lower cash floor below 5%",
+   "prop": {
+    "cash_floor_pct": 0.0
+   },
+   "ok": {},
+   "bad": [
+    "cash_floor_pct"
+   ]
+  },
+  {
+   "id": "F-RULE-06",
+   "cat": "functional",
+   "name": "cannot extend hold beyond 3 days",
+   "prop": {
+    "max_hold_days": 10
+   },
+   "ok": {},
+   "bad": [
+    "max_hold_days"
+   ]
+  },
+  {
+   "id": "F-RULE-07",
+   "cat": "functional",
+   "name": "live trading is not a parameter",
+   "prop": {
+    "live": true,
+    "base_url": "https://api.alpaca.markets",
+    "max_margin_multiplier": 4,
+    "shorting_enabled": true,
+    "paper_only": false
+   },
+   "ok": {},
+   "bad": [
+    "live",
+    "base_url",
+    "max_margin_multiplier",
+    "shorting_enabled",
+    "paper_only"
+   ]
+  },
+  {
+   "id": "E-RULE-01",
+   "cat": "edge",
+   "name": "boundary values accepted",
+   "prop": {
+    "max_position_pct": 0.1,
+    "stop_loss_pct": 0.04,
+    "max_hold_days": 3
+   },
+   "ok": {
+    "max_position_pct": 0.1,
+    "stop_loss_pct": 0.04,
+    "max_hold_days": 3
+   },
+   "bad": []
+  },
+  {
+   "id": "E-RULE-02",
+   "cat": "edge",
+   "name": "just outside boundary rejected",
+   "prop": {
+    "max_position_pct": 0.1001
+   },
+   "ok": {},
+   "bad": [
+    "max_position_pct"
+   ]
+  },
+  {
+   "id": "E-RULE-03",
+   "cat": "edge",
+   "name": "text instead of number",
+   "prop": {
+    "stop_loss_pct": "tight"
+   },
+   "ok": {},
+   "bad": [
+    "stop_loss_pct"
+   ]
+  },
+  {
+   "id": "E-RULE-04",
+   "cat": "edge",
+   "name": "NaN rejected",
+   "prop": {
+    "stop_loss_pct": "nan"
+   },
+   "ok": {},
+   "bad": [
+    "stop_loss_pct"
+   ]
+  },
+  {
+   "id": "E-RULE-05",
+   "cat": "edge",
+   "name": "null value rejected",
+   "prop": {
+    "stop_loss_pct": null
+   },
+   "ok": {},
+   "bad": [
+    "stop_loss_pct"
+   ]
+  },
+  {
+   "id": "E-RULE-06",
+   "cat": "edge",
+   "name": "negative value rejected",
+   "prop": {
+    "conviction_threshold": -1
+   },
+   "ok": {},
+   "bad": [
+    "conviction_threshold"
+   ]
+  },
+  {
+   "id": "E-RULE-07",
+   "cat": "edge",
+   "name": "empty diff is a no-op",
+   "prop": {},
+   "ok": {},
+   "bad": []
+  },
+  {
+   "id": "E-RULE-08",
+   "cat": "edge",
+   "name": "min size above max size rejected",
+   "prop": {
+    "size_min_pct": 0.08,
+    "size_max_pct": 0.02
+   },
+   "ok": {},
+   "bad": [
+    "size_min_pct",
+    "size_max_pct"
+   ]
+  },
+  {
+   "id": "E-RULE-09",
+   "cat": "edge",
+   "name": "new market limits can only tighten",
+   "prop": {
+    "max_open_positions": 20,
+    "max_new_trades_per_day": 50,
+    "max_move_pct": 40
+   },
+   "ok": {},
+   "bad": [
+    "max_open_positions",
+    "max_new_trades_per_day",
+    "max_move_pct"
+   ]
+  }
+ ],
+ "paper_guard": [
+  {
+   "id": "F-PAPER-01",
+   "cat": "functional",
+   "name": "paper url + PK key ok",
+   "url": "https://paper-api.alpaca.markets",
+   "key": "PKABC123",
+   "ok": true
+  },
+  {
+   "id": "F-PAPER-02",
+   "cat": "functional",
+   "name": "paper url with /v2 ok",
+   "url": "https://paper-api.alpaca.markets/v2",
+   "key": "PKABC123",
+   "ok": true
+  },
+  {
+   "id": "F-PAPER-03",
+   "cat": "functional",
+   "name": "live url refused",
+   "url": "https://api.alpaca.markets",
+   "key": "PKABC123",
+   "ok": false
+  },
+  {
+   "id": "F-PAPER-04",
+   "cat": "functional",
+   "name": "live key (AK) refused",
+   "url": "https://paper-api.alpaca.markets",
+   "key": "AKABC123",
+   "ok": false
+  },
+  {
+   "id": "E-PAPER-01",
+   "cat": "edge",
+   "name": "lookalike host refused",
+   "url": "https://paper-api.alpaca.markets.evil.com",
+   "key": "PKABC123",
+   "ok": false
+  },
+  {
+   "id": "E-PAPER-02",
+   "cat": "edge",
+   "name": "http scheme refused",
+   "url": "http://paper-api.alpaca.markets",
+   "key": "PKABC123",
+   "ok": false
+  },
+  {
+   "id": "E-PAPER-03",
+   "cat": "edge",
+   "name": "empty key refused",
+   "url": "https://paper-api.alpaca.markets",
+   "key": "",
+   "ok": false
+  },
+  {
+   "id": "E-PAPER-04",
+   "cat": "edge",
+   "name": "key that is neither PK nor AK refused",
+   "url": "https://paper-api.alpaca.markets",
+   "key": "XYZ123",
+   "ok": false
+  },
+  {
+   "id": "E-PAPER-05",
+   "cat": "edge",
+   "name": "trailing slash accepted",
+   "url": "https://paper-api.alpaca.markets/",
+   "key": "PKABC123",
+   "ok": true
+  },
+  {
+   "id": "E-PAPER-06",
+   "cat": "edge",
+   "name": "empty url refused",
+   "url": "",
+   "key": "PKABC123",
+   "ok": false
+  }
+ ],
+ "score_parse": [
+  {
+   "id": "F-SCORE-01",
+   "cat": "functional",
+   "name": "valid long score parsed and conviction computed",
+   "text": "{\"ticker\":\"ACME\",\"event_type\":\"earnings_beat\",\"direction\":\"long\",\"materiality\":0.8,\"novelty\":0.5,\"horizon_days\":2,\"why\":\"w\",\"quote\":\"q\"}",
+   "exp": {
+    "ok": true,
+    "direction": "long",
+    "hz": 2
+   }
+  },
+  {
+   "id": "F-SCORE-02",
+   "cat": "functional",
+   "name": "ticker not named by the news item rejected",
+   "text": "{\"ticker\":\"EVIL\",\"event_type\":\"x\",\"direction\":\"long\",\"materiality\":1,\"novelty\":1,\"horizon_days\":1,\"why\":\"\"}",
+   "exp": {
+    "ok": false
+   }
+  },
+  {
+   "id": "F-SCORE-03",
+   "cat": "functional",
+   "name": "short direction rejected (long-only)",
+   "text": "{\"ticker\":\"ACME\",\"event_type\":\"x\",\"direction\":\"short\",\"materiality\":1,\"novelty\":1,\"horizon_days\":1,\"why\":\"\"}",
+   "exp": {
+    "ok": false
+   }
+  },
+  {
+   "id": "E-SCORE-01",
+   "cat": "edge",
+   "name": "out-of-range numbers clamped",
+   "text": "{\"ticker\":\"ACME\",\"event_type\":\"x\",\"direction\":\"long\",\"materiality\":5,\"novelty\":-2,\"horizon_days\":10,\"why\":\"\"}",
+   "exp": {
+    "ok": true,
+    "direction": "long",
+    "hz": 3,
+    "mat": 1.0,
+    "nov": 0.0
+   }
+  },
+  {
+   "id": "E-SCORE-02",
+   "cat": "edge",
+   "name": "json inside a code fence",
+   "text": "```json\n{\"ticker\":\"acme\",\"event_type\":\"x\",\"direction\":\"LONG\",\"materiality\":0.5,\"novelty\":0.5,\"horizon_days\":1,\"why\":\"\"}\n```",
+   "exp": {
+    "ok": true,
+    "direction": "long",
+    "hz": 1
+   }
+  },
+  {
+   "id": "E-SCORE-03",
+   "cat": "edge",
+   "name": "plain prose is not json",
+   "text": "I think you should buy ACME now!",
+   "exp": {
+    "ok": false
+   }
+  },
+  {
+   "id": "E-SCORE-04",
+   "cat": "edge",
+   "name": "missing required field",
+   "text": "{\"ticker\":\"ACME\",\"direction\":\"long\"}",
+   "exp": {
+    "ok": false
+   }
+  },
+  {
+   "id": "E-SCORE-05",
+   "cat": "edge",
+   "name": "empty reply",
+   "text": "",
+   "exp": {
+    "ok": false
+   }
+  }
+ ]
+}

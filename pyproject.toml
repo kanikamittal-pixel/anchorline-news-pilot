@@ -16,3 +16,4 @@ include = ["anchorline*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["functional: golden functional cases", "nonfunctional: performance, resilience, security, idempotency", "edge: boundary and adversarial cases", "live: hits deployed services (set LIVE=1)"]
