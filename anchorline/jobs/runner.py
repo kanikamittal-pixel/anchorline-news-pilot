@@ -1,4 +1,4 @@
-"""CLI: python -m anchorline.jobs.runner {preopen|midsession|preclose|dryrun} [--force]
+"""CLI: python -m anchorline.jobs.runner {preopen|midsession|preclose|stops|dryrun} [--force]
 
 Every job is idempotent: a run keyed by (job, ET date) that already succeeded is skipped unless --force; the
 underlying writes are also idempotent (trade_id / client_order_id), so a crash-and-rerun never double-trades.
@@ -7,6 +7,7 @@ from __future__ import annotations
 import json, sys, time, traceback
 from datetime import datetime, timezone
 from anchorline import ctx as ctxmod
+from anchorline.clock import ET, FINAL_DAY
 from anchorline.email.inbox import process_inbox
 from anchorline.email.verify import ALLOWED_SENDER
 from anchorline.jobs.common import ingest_and_score, update_equity_and_halt
@@ -54,12 +55,21 @@ def preclose(c) -> dict:
     return {"exits": exits, "still_open": [t["ticker"] for t in c.store.trades_by_status("open", "closing")]}
 
 
+def stops(c) -> dict:
+    """Hourly stop-loss sweep during the session (no LLM, no new entries)."""
+    res = reconcile(c)
+    # Redundancy for the hard deadline: on the final day, late-session sweeps also flatten everything.
+    final_sweep = c.today >= FINAL_DAY and c.now.hour >= 19
+    return {"reconcile": res, "exits": run_exits(c, check_time_exits=final_sweep)}
+
+
 def dryrun(c) -> dict:
     r, entries = _entries(c)
     return {"note": "dry-run: no orders, no emails, memory store", "fetched": r["fetched"], "scored": len(r["scored"]), "entries": entries}
 
 
-JOBS = {"preopen": preopen, "midsession": midsession, "preclose": preclose, "dryrun": dryrun}
+JOBS = {"preopen": preopen, "midsession": midsession, "preclose": preclose, "stops": stops, "dryrun": dryrun}
+NEEDS_OPEN_MARKET = {"midsession", "preclose", "stops"}   # GitHub cron can run hours late; never act on a closed market
 
 
 def main(argv: list[str]) -> int:
@@ -70,7 +80,11 @@ def main(argv: list[str]) -> int:
     c.alpaca.lock_down_account()                          # long-only, no margin, verified, every run
     if c.today not in c.calendar:
         print(json.dumps({"job": job, "skipped": "not a trading day", "date": c.today.isoformat()})); return 0
-    key = c.today.isoformat()
+    key = c.today.isoformat() if job != "stops" else f"{c.today.isoformat()}T{c.now.hour:02d}"
+    if job in NEEDS_OPEN_MARKET and not c.alpaca.clock().get("is_open"):
+        print(json.dumps({"job": job, "skipped": "market closed (late or early trigger)", "run_key": key})); return 0
+    if job == "preopen" and c.now.astimezone(ET).hour >= 16:
+        print(json.dumps({"job": job, "skipped": "too late for pre-open", "run_key": key})); return 0
     if job != "dryrun" and "--force" not in argv and c.store.run_done(job, key):
         print(json.dumps({"job": job, "skipped": "already done", "run_key": key})); return 0
     start = datetime.now(timezone.utc)

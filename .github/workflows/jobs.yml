@@ -1,12 +1,20 @@
 name: anchorline-jobs
 on:
   schedule:
-    - cron: "0 13 * * 1-5"    # 18:30 IST  pre-open
-    - cron: "30 17 * * 1-5"   # 23:00 IST  mid-session
-    - cron: "15 20 * * 1-5"   # 01:45 IST  pre-close
+    # GitHub cron is best-effort and can run hours late, so each job has redundant triggers at odd minutes.
+    # Runs are idempotent (one success per job per day) and the market-open guard blocks late runs.
+    - cron: "7 12 * * 1-5"     # pre-open  (07:07 ET)  ~17:37 IST
+    - cron: "37 12 * * 1-5"
+    - cron: "17 17 * * 1-5"    # mid-session
+    - cron: "7 18 * * 1-5"
+    - cron: "7 19 * * 1-5"     # pre-close (14:07 ET) ... must land before 21:00 UTC close
+    - cron: "37 19 * * 1-5"
+    - cron: "7 20 * * 1-5"
+    - cron: "37 20 * * 1-5"
+    - cron: "47 15-20 * * 1-5" # hourly stop-loss sweep
   workflow_dispatch:
     inputs:
-      job: {description: "preopen | midsession | preclose | dryrun", required: true, default: dryrun}
+      job: {description: "preopen | midsession | preclose | stops | dryrun", required: true, default: dryrun}
       force: {description: "re-run even if today's run succeeded", required: false, default: "false"}
 concurrency: {group: anchorline-trading, cancel-in-progress: false}
 jobs:
@@ -22,9 +30,10 @@ jobs:
         id: pick
         run: |
           case "${{ github.event.schedule }}" in
-            "0 13 * * 1-5")   J=preopen ;;
-            "30 17 * * 1-5")  J=midsession ;;
-            "15 20 * * 1-5")  J=preclose ;;
+            "7 12 * * 1-5"|"37 12 * * 1-5") J=preopen ;;
+            "17 17 * * 1-5"|"7 18 * * 1-5") J=midsession ;;
+            "7 19 * * 1-5"|"37 19 * * 1-5"|"7 20 * * 1-5"|"37 20 * * 1-5") J=preclose ;;
+            "47 15-20 * * 1-5") J=stops ;;
             *) J="${{ github.event.inputs.job }}" ;;
           esac
           F=""; [ "${{ github.event.inputs.force }}" = "true" ] && F="--force"
