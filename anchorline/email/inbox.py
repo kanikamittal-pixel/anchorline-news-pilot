@@ -51,16 +51,20 @@ def process_inbox(ctx) -> dict:
                 version, params = ctx.store.latest_rules()
                 ctx.store.add_rules(version + 1, {**params, **accepted}, f"email: {note}", "email")
                 ctx.store.add_email({**row, "acted_on": True, "reason": f"applied v{version+1}: {accepted}"}); res["applied"] += 1
-                _reply(ctx, msg, f"Applied as rules v{version+1} from the next run: {accepted}." + (f" Rejected: {rejected}." if rejected else ""))
+                _reply(ctx, msg, gid, f"Applied as rules v{version+1} from the next run: {accepted}." + (f" Rejected: {rejected}." if rejected else ""))
             else:
                 ctx.store.add_email({**row, "acted_on": False, "reason": f"nothing applied; rejected={rejected} unsupported={parsed['unsupported']}"})
-                _reply(ctx, msg, f"No change made. Rejected: {rejected or 'nothing parseable'}; unsupported: {parsed['unsupported']}.")
+                _reply(ctx, msg, gid, f"No change made. Rejected: {rejected or 'nothing parseable'}; unsupported: {parsed['unsupported']}.")
         if not ctx.dry_run:
             ctx.gmail.mark_read(gid)
     return res
 
 
-def _reply(ctx, msg, text: str):
+def _reply(ctx, msg, gid: str, text: str):
     if ctx.dry_run:
         return
-    ctx.gmail.send(ALLOWED_SENDER, "Re: " + str(msg.get("Subject", ""))[:200], text, in_reply_to=msg.get("Message-ID"))
+    try:
+        thread = ctx.gmail.thread_of(gid)
+    except Exception:  # noqa: BLE001   (a missing thread id must never block the confirmation itself)
+        thread = None
+    ctx.gmail.send(ALLOWED_SENDER, "Re: " + str(msg.get("Subject", ""))[:200], text, in_reply_to=msg.get("Message-ID"), thread_id=thread)

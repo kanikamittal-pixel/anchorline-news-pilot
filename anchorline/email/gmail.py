@@ -43,7 +43,7 @@ class Gmail:
     def mark_read(self, gmail_id: str):
         self._req("POST", f"messages/{gmail_id}/modify", json={"removeLabelIds": ["UNREAD"]})
 
-    def send(self, to: str, subject: str, text: str, html: str | None = None, in_reply_to: str | None = None) -> str:
+    def send(self, to: str, subject: str, text: str, html: str | None = None, in_reply_to: str | None = None, thread_id: str | None = None) -> str:
         m = EmailMessage(); m["To"], m["Subject"] = to, subject
         if in_reply_to:
             m["In-Reply-To"] = m["References"] = in_reply_to
@@ -51,7 +51,11 @@ class Gmail:
         if html:
             m.add_alternative(html, subtype="html")
         raw = base64.urlsafe_b64encode(m.as_bytes()).decode()
-        return self._req("POST", "messages/send", json={"raw": raw})["id"]
+        body = {"raw": raw, **({"threadId": thread_id} if thread_id else {})}      # threadId keeps a reply in the original conversation
+        return self._req("POST", "messages/send", json=body)["id"]
+
+    def thread_of(self, gmail_id: str) -> str | None:
+        return self._req("GET", f"messages/{gmail_id}", params={"format": "minimal"}).get("threadId")
 
 
 def body_text(msg: Message) -> str:

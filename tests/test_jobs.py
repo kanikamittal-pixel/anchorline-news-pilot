@@ -124,7 +124,9 @@ class Gm:
     def __init__(self, msgs): self.msgs, self.sent, self.read = msgs, [], []
     def unread(self, limit=25, query=''): self.query = query; return self.msgs
     def mark_read(self, g): self.read.append(g)
-    def send(self, to, subj, text, html=None, in_reply_to=None): self.sent.append((to, subj, text)); return "id"
+    def send(self, to, subj, text, html=None, in_reply_to=None, thread_id=None):
+        self.sent.append((to, subj, text)); self.threads = getattr(self, "threads", []) + [thread_id]; return "id"
+    def thread_of(self, gid): return "thread-" + gid
 
 
 def _mail(frm, body, auth):
@@ -243,3 +245,10 @@ def test_instruction_the_owner_already_opened_in_gmail_is_still_processed_once()
     g = Gm([("gread", _mail("squad_1@pg27.mesaschool.co", "instruction", GOOD))])
     c = mk(gmail=g); assert process_inbox(c)["seen"] == 1
     assert process_inbox(c)["seen"] == 0                                 # same Gmail id is never handled twice
+
+
+def test_confirmation_reply_joins_the_original_gmail_thread_and_survives_a_thread_lookup_failure():
+    g = Gm([("g77", _mail("squad_1@pg27.mesaschool.co", "instruction", GOOD))]); c = mk(gmail=g); c.llm = type("L", (), {"complete": lambda self, **k: '{"changes": {"cash_floor_pct": 0.09}, "summary": "s", "unsupported": []}'})()
+    process_inbox(c); assert g.sent and g.threads == ["thread-g77"]
+    g2 = Gm([("g78", _mail("squad_1@pg27.mesaschool.co", "instruction", GOOD))]); g2.thread_of = lambda gid: (_ for _ in ()).throw(RuntimeError("api"))
+    c2 = mk(gmail=g2); c2.llm = c.llm; process_inbox(c2); assert g2.sent and g2.threads == [None]
