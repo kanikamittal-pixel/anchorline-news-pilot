@@ -85,6 +85,9 @@ def window_over(now: datetime | None = None) -> bool:
 
 def run_job(job: str, force: bool = False) -> dict:
     """Run one job once and return its result payload (also used by the always-on scheduler loop)."""
+    if job == "inbox":                                     # any day, any hour: read and act on mail from the approved sender
+        c = ctxmod.build(dry_run=False)
+        return {"job": job, "status": "ok", "result": process_inbox(c), "errors": {}}
     if window_over() and job != "dryrun":                  # after the window the book stays flat; the dashboard keeps showing the final state
         return {"job": job, "skipped": "pilot window ended"}
     c = ctxmod.build(dry_run=(job == "dryrun"))

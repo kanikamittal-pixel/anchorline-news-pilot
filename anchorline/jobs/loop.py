@@ -19,6 +19,7 @@ WINDOWS = {
 STOPS_MINUTE = 47                            # hourly stop sweep during the session
 STOPS_HOURS = range(10, 16)
 RETRY_AFTER = timedelta(minutes=6)
+INBOX_EVERY = timedelta(minutes=10)           # mail is checked around the clock, weekends included
 MAX_ATTEMPTS = 4
 
 
@@ -58,6 +59,7 @@ def run(minutes: int, tick: float = 60.0, runner=None, now=lambda: datetime.now(
     from anchorline.jobs import runner as rn
     runner = runner or rn.run_job
     begin = now(); end = begin + timedelta(minutes=minutes); handed = False
+    last_inbox = None
     done: set[str] = set(); last_try: dict[str, datetime] = {}; attempts: dict[str, int] = {}
     print(json.dumps({"loop": "start", "until": end.isoformat()}), flush=True)
     while now() < end:
@@ -67,6 +69,14 @@ def run(minutes: int, tick: float = 60.0, runner=None, now=lambda: datetime.now(
         if handover_after is not None and not handed and t - begin >= timedelta(minutes=handover_after):
             handed = True
             print(json.dumps({"loop": "handover", "ok": handover()}), flush=True)
+        if last_inbox is None or t - last_inbox >= INBOX_EVERY:
+            last_inbox = t
+            try:
+                r = runner("inbox"); seen = (r.get("result") or {}).get("seen") if isinstance(r, dict) else None
+                if seen:
+                    print(json.dumps({"at": t.isoformat(), "job": "inbox", "result": r.get("result")}, default=str), flush=True)
+            except Exception as ex:  # noqa: BLE001
+                print(json.dumps({"at": t.isoformat(), "job": "inbox", "error": f"{type(ex).__name__}: {ex}"}), flush=True)
         for job in due_jobs(t, done, last_try, attempts):
             key = f"{job}:{day}" if job != "stops" else f"stops:{day}T{et.hour:02d}"
             last_try[key] = t; attempts[key] = attempts.get(key, 0) + 1

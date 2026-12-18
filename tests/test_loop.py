@@ -54,3 +54,20 @@ def test_pilot_keeps_running_after_the_window_unless_an_end_date_is_set(monkeypa
     assert not runner.window_over(at(15, 0, day=21))
     monkeypatch.setattr(runner, "PILOT_END", "2026-12-18")
     assert runner.window_over(at(15, 0, day=21)) and not runner.window_over(at(21, 0, day=18))
+
+
+def test_inbox_is_checked_every_ten_minutes_including_weekends_and_without_blocking_other_jobs():
+    clock = {"t": at(3, 0, day=19)}; calls = []                                  # Saturday 03:00 UTC
+    loop.run(minutes=35, tick=60, runner=lambda j: calls.append(j) or {"status": "ok", "result": {"seen": 0}}, now=lambda: clock["t"],
+             sleep=lambda s: clock.__setitem__("t", clock["t"] + timedelta(minutes=1)))
+    assert calls.count("inbox") == 4 and set(calls) == {"inbox"}                 # t=0,10,20,30; nothing else due on a weekend
+
+
+def test_an_inbox_failure_does_not_stop_the_loop_or_trading_jobs():
+    clock = {"t": at(12, 0)}; calls = []
+    def runner(j):
+        calls.append(j)
+        if j == "inbox": raise RuntimeError("gmail down")
+        return {"status": "ok"}
+    loop.run(minutes=3, tick=60, runner=runner, now=lambda: clock["t"], sleep=lambda s: clock.__setitem__("t", clock["t"] + timedelta(minutes=1)))
+    assert "preopen" in calls
