@@ -219,8 +219,8 @@ def test_trust_ignores_noise_moves():
 def test_inbox_only_asks_gmail_for_pilot_related_mail_never_the_whole_mailbox():
     from anchorline.email.inbox import PILOT_QUERY
     g = Gm([]); process_inbox(mk(gmail=g))
-    assert g.query == PILOT_QUERY and "is:unread" in g.query and "from:pg27.mesaschool.co" in g.query
-    assert g.query.strip() != "in:inbox is:unread"                      # a bare unread query would sweep up personal mail
+    assert g.query == PILOT_QUERY and "from:pg27.mesaschool.co" in g.query and "after:2026/12/13" in g.query
+    assert g.query.strip() not in ("in:inbox", "in:inbox is:unread")    # a bare inbox query would sweep up personal mail
 
 
 def test_gmail_client_passes_the_query_through():
@@ -237,3 +237,9 @@ def test_gmail_client_passes_the_query_through():
 def test_quiet_day_report_says_what_was_reviewed():
     c = mk(); body = build_report(c, {"fetched": 500, "new": 480, "scored": 40, "positive": 3})[1]
     assert "QUIET DAY" in body and "500 news items" in body and "40 were scored" in body and "3 were judged positive" in body
+
+
+def test_instruction_the_owner_already_opened_in_gmail_is_still_processed_once():
+    g = Gm([("gread", _mail("squad_1@pg27.mesaschool.co", "instruction", GOOD))])
+    c = mk(gmail=g); assert process_inbox(c)["seen"] == 1
+    assert process_inbox(c)["seen"] == 0                                 # same Gmail id is never handled twice

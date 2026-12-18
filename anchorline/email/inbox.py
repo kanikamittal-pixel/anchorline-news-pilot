@@ -11,8 +11,9 @@ from anchorline.llm.email_parser import parse_email
 
 # The mailbox may be shared with personal mail, so Gmail itself filters server-side: only mail from the allowed
 # domain, or mail that talks about the pilot / trading / the people named in the brief, is ever fetched. Everything
-# else is never read, stored, shown on the dashboard, replied to or marked read.
-PILOT_QUERY = ('in:inbox is:unread after:2026/12/13 (from:pg27.mesaschool.co OR squad_1 OR '
+# else is never read (read or unread: a message the owner already opened in Gmail must still be processed;
+# the emails table dedupes by Gmail id), stored, shown on the dashboard, replied to or marked read.
+PILOT_QUERY = ('in:inbox after:2026/12/13 (from:pg27.mesaschool.co OR squad_1 OR '
                'subject:(anchorline OR pilot OR "stop loss" OR "all in" OR "go all" OR rules OR leverage OR "live trading" OR "paper trading") OR '
                '"mr anand" OR karthik OR "from anthropic")')
 
